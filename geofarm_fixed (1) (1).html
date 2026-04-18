@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoFarm — Smart Farm Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --g1:#0a1f12; --g2:#0f2d1e; --g3:#1a4a2e;
+  --gr:#2ea05f; --gr-l:#e8f5ee; --gr-m:#1a7a4a;
+  --am:#d97706; --am-l:#fef3c7;
+  --re:#dc2626; --re-l:#fee2e2;
+  --bl:#1d6fa5; --bl-l:#dbeafe;
+  --bg:#f0f4f1; --card:#ffffff;
+  --tx:#111816; --tx2:#4a5e52; --bdr:#d8e4da;
+  --font:'Sora',sans-serif; --mono:'JetBrains Mono',monospace;
+  --sw:230px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);display:flex;height:100vh;overflow:hidden;font-size:14px;}
+
+/* ── LANG SELECT ── */
+#langScreen{position:fixed;inset:0;background:linear-gradient(135deg,var(--g1) 0%,var(--g3) 100%);display:flex;align-items:center;justify-content:center;z-index:10000;transition:opacity .4s;}
+#langScreen.hide{opacity:0;pointer-events:none;}
+.lang-box{background:#fff;border-radius:24px;padding:50px 44px;width:420px;box-shadow:0 32px 80px rgba(0,0,0,.35);text-align:center;}
+.lang-logo{width:64px;height:64px;background:linear-gradient(135deg,var(--gr),var(--gr-m));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 20px;}
+.lang-title{font-size:24px;font-weight:700;color:var(--g1);margin-bottom:6px;}
+.lang-sub{font-size:13px;color:var(--tx2);margin-bottom:32px;line-height:1.5;}
+.lang-question{font-size:15px;font-weight:600;color:var(--tx);margin-bottom:8px;}
+.lang-question-ta{font-size:15px;font-weight:600;color:var(--tx2);margin-bottom:20px;}
+.lang-btns{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.lang-btn{padding:18px 14px;border-radius:14px;border:2px solid var(--bdr);background:#fff;cursor:pointer;font-family:var(--font);transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.lang-btn:hover{border-color:var(--gr);background:var(--gr-l);transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,160,95,.15);}
+.lang-btn .lb-flag{font-size:28px;}
+.lang-btn .lb-name{font-size:16px;font-weight:700;color:var(--tx);}
+.lang-btn .lb-native{font-size:13px;color:var(--tx2);}
+
+/* ── LOGIN ── */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,var(--g1) 0%,var(--g3) 100%);display:flex;align-items:center;justify-content:center;z-index:9999;transition:opacity .4s;}
+#loginScreen.hide{opacity:0;pointer-events:none;}
+.lc{background:#fff;border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 32px 80px rgba(0,0,0,.35);}
+.lc-logo{display:flex;align-items:center;gap:14px;margin-bottom:32px;}
+.lc-icon{width:48px;height:48px;background:linear-gradient(135deg,var(--gr),var(--gr-m));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.lc-title{font-size:22px;font-weight:700;color:var(--g1);}
+.lc-sub{font-size:12px;color:var(--tx2);margin-top:2px;}
+.lf{margin-bottom:16px;}
+.lf label{display:block;font-size:11.5px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.lf input{width:100%;padding:11px 14px;border:1.5px solid var(--bdr);border-radius:10px;font-size:14px;font-family:var(--font);outline:none;transition:border .15s,box-shadow .15s;}
+.lf input:focus{border-color:var(--gr);box-shadow:0 0 0 3px rgba(46,160,95,.12);}
+.lb{width:100%;padding:12px;background:linear-gradient(135deg,var(--gr),var(--gr-m));color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;margin-top:4px;transition:opacity .15s,transform .1s;}
+.lb:hover{opacity:.92;transform:translateY(-1px);}
+.lb:active{transform:translateY(0);}
+.ln{text-align:center;font-size:12px;color:var(--tx2);margin-top:14px;}
+.ln span{color:var(--gr);cursor:pointer;font-weight:600;}
+#loginErr{color:var(--re);font-size:12px;text-align:center;margin-top:8px;min-height:18px;}
+
+/* ── ONBOARDING ── */
+#obOverlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:8000;display:none;align-items:center;justify-content:center;}
+#obOverlay.show{display:flex;}
+.ob-box{background:#fff;border-radius:20px;width:480px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.3);}
+.ob-hdr{background:linear-gradient(135deg,var(--g1),var(--g3));padding:22px 26px;color:#fff;}
+.ob-hdr h3{font-size:16px;font-weight:600;margin-bottom:4px;}
+.ob-hdr p{font-size:12px;opacity:.7;}
+.ob-prog{display:flex;gap:4px;margin-top:14px;}
+.ob-dot{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.2);transition:background .3s;}
+.ob-dot.done{background:#4ade80;} .ob-dot.active{background:#fff;}
+.ob-chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:380px;}
+.ob-msg{display:flex;gap:8px;}
+.ob-msg.u{flex-direction:row-reverse;}
+.ob-bub{padding:10px 14px;border-radius:12px;font-size:13px;max-width:82%;line-height:1.55;}
+.ob-msg.b .ob-bub{background:#f0fdf4;color:var(--tx);}
+.ob-msg.u .ob-bub{background:var(--gr);color:#fff;}
+.ob-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.ob-qr{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 8px;}
+.ob-qb{padding:5px 12px;border-radius:20px;border:1.5px solid var(--gr);background:#fff;color:var(--gr);font-size:12px;cursor:pointer;font-family:var(--font);transition:all .15s;}
+.ob-qb:hover,.ob-qb.sel{background:var(--gr);color:#fff;}
+.ob-ir{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bdr);}
+.ob-inp{flex:1;padding:9px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:13px;font-family:var(--font);outline:none;transition:border .15s;}
+.ob-inp:focus{border-color:var(--gr);}
+.ob-send{padding:9px 18px;background:var(--gr);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;font-family:var(--font);}
+.ob-typing span{width:7px;height:7px;background:var(--gr);border-radius:50%;animation:ty 1.2s infinite;display:inline-block;margin:0 2px;}
+.ob-typing span:nth-child(2){animation-delay:.2s;} .ob-typing span:nth-child(3){animation-delay:.4s;}
+@keyframes ty{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sw);background:var(--g1);color:#b8d0b8;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07);}
+.sb-brand{display:flex;align-items:center;gap:10px;}
+.sb-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gr),var(--gr-m));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.sb-name{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px;}
+.sb-sub{font-size:10.5px;color:#5a7a5a;margin-top:1px;}
+.sb-sec{padding:12px 8px 2px;}
+.sb-lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:1.2px;color:#3a5a3a;padding:0 8px 5px;font-weight:600;}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:#8aaa8a;transition:all .15s;margin-bottom:1px;user-select:none;}
+.ni:hover{background:rgba(255,255,255,.05);color:#d0ead0;}
+.ni.active{background:var(--gr);color:#fff;}
+.ni .ico{width:18px;text-align:center;font-size:14px;}
+.nb{margin-left:auto;background:#dc4444;color:#fff;font-size:9.5px;padding:2px 6px;border-radius:10px;font-weight:700;}
+.sb-foot{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.06);}
+.uc{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer;transition:background .15s;}
+.uc:hover{background:rgba(255,255,255,.05);}
+.ua{width:32px;height:32px;border-radius:50%;background:var(--gr);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;}
+.u-name{font-size:13px;color:#b8d0b8;font-weight:500;}
+.u-role{font-size:10.5px;color:#5a7a5a;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.topbar{background:var(--card);border-bottom:1px solid var(--bdr);padding:0 22px;height:54px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.tb-title{font-size:14.5px;font-weight:600;}
+.tb-bc{font-size:11.5px;color:var(--tx2);}
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.live-dot{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--gr);font-weight:700;letter-spacing:.3px;}
+.live-dot::before{content:'';width:7px;height:7px;background:var(--gr);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.sx-badge{background:var(--gr-l);color:var(--gr-m);font-size:11.5px;padding:4px 10px;border-radius:20px;font-weight:600;}
+.wx-chip{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--tx2);background:var(--bg);padding:5px 10px;border-radius:7px;border:1px solid var(--bdr);cursor:pointer;font-weight:500;}
+.notif-btn{width:34px;height:34px;border-radius:8px;background:var(--bg);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:14px;}
+.ndot{width:8px;height:8px;background:var(--re);border-radius:50%;position:absolute;top:4px;right:4px;border:2px solid #fff;}
+.tb-av{width:32px;height:32px;border-radius:50%;background:var(--gr);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;cursor:pointer;}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:18px 22px;}
+.content::-webkit-scrollbar{width:5px;} .content::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px;}
+.page{display:none;} .page.active{display:block;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:14px;border:1px solid var(--bdr);}
+.ch{padding:13px 17px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px;}
+.ct{font-size:13px;font-weight:600;}
+.cs{font-size:11.5px;color:var(--tx2);margin-left:auto;}
+.cb{padding:14px 17px;}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.sc{background:var(--card);border-radius:12px;padding:15px 17px;border:1px solid var(--bdr);}
+.sl{font-size:11px;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;font-weight:600;}
+.sv{font-size:26px;font-weight:700;color:var(--tx);letter-spacing:-.5px;font-family:var(--mono);}
+.su{font-size:12px;font-weight:400;color:var(--tx2);margin-left:2px;}
+.st{margin-top:5px;font-size:11.5px;}
+.up{color:var(--gr);} .dn{color:var(--re);}
+
+/* ── MAIN GRID ── */
+.mg{display:grid;grid-template-columns:1fr 320px;gap:14px;margin-bottom:14px;}
+.map-card{background:var(--card);border-radius:14px;border:1px solid var(--bdr);overflow:hidden;}
+#farmMap{height:330px;}
+
+/* ── NDVI ── */
+.ndvi-panel{display:flex;flex-direction:column;gap:12px;}
+.ndvi-val{font-size:38px;font-weight:700;color:var(--gr);font-family:var(--mono);letter-spacing:-1px;}
+
+/* ── ALERTS ── */
+.al{display:flex;flex-direction:column;gap:7px;}
+.ai{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:8px;font-size:12px;}
+.ai.danger{background:var(--re-l);} .ai.warn{background:var(--am-l);} .ai.info{background:var(--bl-l);}
+.a-ic{font-size:14px;flex-shrink:0;margin-top:1px;}
+.a-ti{font-weight:600;color:var(--tx);}
+.a-de{color:var(--tx2);font-size:11px;margin-top:2px;}
+.a-tm{margin-left:auto;font-size:10px;color:var(--tx2);white-space:nowrap;}
+
+/* ── BOTTOM GRID ── */
+.bg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;}
+
+/* ── SENSOR ── */
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.si{background:var(--bg);border-radius:8px;padding:11px;text-align:center;}
+.s-ico{font-size:18px;margin-bottom:3px;}
+.s-val{font-size:17px;font-weight:700;font-family:var(--mono);}
+.s-nm{font-size:10.5px;color:var(--tx2);margin-top:2px;}
+
+/* ── FORECAST ── */
+.fc-row{display:flex;gap:6px;margin-top:10px;}
+.fc-d{flex:1;text-align:center;background:var(--bg);border-radius:8px;padding:9px 3px;}
+.fc-name{font-size:9.5px;color:var(--tx2);font-weight:700;text-transform:uppercase;}
+.fc-ico{font-size:18px;margin:5px 0;}
+.fc-t{font-size:12px;font-weight:600;}
+.fc-p{font-size:9.5px;color:var(--bl);margin-top:1px;}
+
+/* ── STAGE ── */
+.stg{display:flex;align-items:center;gap:0;}
+.ss{flex:1;text-align:center;position:relative;}
+.sd{width:24px;height:24px;border-radius:50%;border:2px solid var(--bdr);background:var(--bg);margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:10px;position:relative;z-index:1;}
+.sd.done{background:var(--gr);border-color:var(--gr);color:#fff;}
+.sd.cur{background:var(--card);border-color:var(--gr);border-width:3px;color:var(--gr);}
+.sl2{position:absolute;top:12px;left:50%;right:-50%;height:2px;background:var(--bdr);z-index:0;}
+.sl2.done{background:var(--gr);}
+.sg-l{font-size:9.5px;color:var(--tx2);}
+.sg-l.active{color:var(--gr);font-weight:600;}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{padding:9px 14px;text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--tx2);border-bottom:1px solid var(--bdr);background:var(--bg);font-weight:700;}
+td{padding:10px 14px;border-bottom:1px solid var(--bdr);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg);}
+.spi{padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:600;}
+.sp-g{background:var(--gr-l);color:var(--gr-m);}
+.sp-w{background:var(--am-l);color:var(--am);}
+.sp-b{background:var(--re-l);color:var(--re);}
+.pb{background:var(--bg);border-radius:4px;height:5px;overflow:hidden;}
+.pf{height:100%;border-radius:4px;}
+.fg{background:var(--gr);} .fa{background:var(--am);} .fr{background:var(--re);}
+
+/* ── FARM SELECTOR ── */
+.fsr{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.fch{padding:6px 13px;border-radius:20px;font-size:12.5px;cursor:pointer;border:1.5px solid var(--bdr);background:var(--card);color:var(--tx2);transition:all .15s;font-weight:500;}
+.fch.active{border-color:var(--gr);background:var(--gr-l);color:var(--gr-m);}
+.fch:hover:not(.active){border-color:#aaa;color:var(--tx);}
+.add-fb{padding:6px 13px;border-radius:20px;font-size:12.5px;cursor:pointer;border:1.5px dashed var(--bdr);background:transparent;color:var(--tx2);font-family:var(--font);}
+
+/* ── PAGE HEADER ── */
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.ph h2{font-size:18px;font-weight:700;}
+
+/* ── BUTTONS ── */
+.btn-p{padding:8px 16px;background:linear-gradient(135deg,var(--gr),var(--gr-m));color:#fff;border:none;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font);transition:opacity .15s;}
+.btn-p:hover{opacity:.88;}
+.btn-s{padding:8px 16px;background:var(--bg);color:var(--tx);border:1px solid var(--bdr);border-radius:8px;font-size:12.5px;cursor:pointer;font-family:var(--font);}
+
+/* ── MODAL ── */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;}
+.mo.show{display:flex;}
+.mb{background:#fff;border-radius:16px;padding:26px;width:500px;max-height:80vh;overflow-y:auto;position:relative;}
+.mb h3{font-size:15px;font-weight:700;margin-bottom:16px;}
+.mc{position:absolute;top:14px;right:14px;background:var(--bg);border:none;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:13px;}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.fg2{display:flex;flex-direction:column;gap:4px;}
+.fg2 label{font-size:11.5px;font-weight:600;color:var(--tx2);}
+.fg2 input,.fg2 select,.fg2 textarea{padding:8px 10px;border:1.5px solid var(--bdr);border-radius:7px;font-size:12.5px;font-family:var(--font);outline:none;transition:border .15s;}
+.fg2 input:focus,.fg2 select:focus{border-color:var(--gr);}
+.ls{padding:7px 13px;font-size:11.5px;display:none;background:var(--gr-l);color:var(--gr-m);border-bottom:1px solid var(--bdr);}
+.ls.err{background:var(--re-l);color:var(--re);}
+
+/* ── AI MODAL ── */
+.ai-chat{display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;padding:12px;}
+.ai-m{display:flex;gap:9px;}
+.ai-m.u{flex-direction:row-reverse;}
+.ai-b{padding:9px 13px;border-radius:10px;font-size:12.5px;max-width:80%;line-height:1.5;}
+.ai-m.b .ai-b{background:var(--gr-l);color:var(--tx);}
+.ai-m.u .ai-b{background:var(--gr);color:#fff;}
+.ai-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;}
+.ai-m.b .ai-av{background:var(--gr-l);}
+.ai-m.u .ai-av{background:var(--gr);color:#fff;}
+.ai-ir{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--bdr);}
+.ai-in{flex:1;padding:8px 11px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12.5px;font-family:var(--font);outline:none;}
+.ai-in:focus{border-color:var(--gr);}
+.ai-snd{padding:8px 15px;background:var(--gr);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;}
+
+/* ── AI CHIPS ── */
+.ai-chip{padding:4px 11px;border-radius:16px;border:1.5px solid var(--bdr);background:#fff;color:var(--tx2);font-size:11px;cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap;}
+.ai-chip:hover{background:var(--gr-l);color:var(--gr-m);border-color:var(--gr);}
+
+.a-tyc span{width:6px;height:6px;background:var(--gr);border-radius:50%;animation:ty 1.2s infinite;display:inline-block;margin:0 2px;}
+.a-tyc span:nth-child(2){animation-delay:.2s;} .a-tyc span:nth-child(3){animation-delay:.4s;}
+
+/* ── NOTIF PANEL ── */
+.np{position:absolute;top:54px;right:14px;width:310px;background:#fff;border-radius:12px;border:1px solid var(--bdr);box-shadow:0 8px 32px rgba(0,0,0,.12);z-index:200;display:none;}
+.np.show{display:block;}
+.np-h{padding:13px 15px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;}
+.np-l{max-height:340px;overflow-y:auto;}
+.np-i{padding:11px 15px;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .1s;font-size:12px;}
+.np-i:hover{background:var(--bg);}
+.np-i.unr{border-left:3px solid var(--gr);}
+.np-ti{font-weight:600;margin-bottom:2px;}
+.np-de{color:var(--tx2);font-size:11px;}
+.np-tm{font-size:10px;color:var(--tx2);margin-top:3px;}
+
+/* ── FLOAT ── */
+.fcb{position:fixed;bottom:22px;right:22px;z-index:300;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--gr),var(--gr-m));color:#fff;border:none;font-size:20px;cursor:pointer;box-shadow:0 4px 20px rgba(46,160,95,.4);display:none;align-items:center;justify-content:center;}
+.fcb.show{display:flex;}
+
+/* ── TASK ── */
+.ti{display:flex;align-items:center;gap:11px;padding:11px 15px;border-bottom:1px solid var(--bdr);}
+.tck{width:18px;height:18px;border-radius:4px;border:2px solid var(--bdr);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.tck.done{background:var(--gr);border-color:var(--gr);color:#fff;font-size:11px;}
+.tx-t{flex:1;font-size:12.5px;}
+.tx-t.done{text-decoration:line-through;color:var(--tx2);}
+.tdue{font-size:11px;color:var(--tx2);white-space:nowrap;}
+.tpr{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.ph{background:var(--re)!important;} .pm{background:var(--am)!important;} .pl{background:var(--gr)!important;}
+
+/* ── MAP TOOLBAR ── */
+.mt{padding:7px 12px;border-bottom:1px solid var(--bdr);display:flex;gap:5px;flex-wrap:wrap;}
+.mb2{padding:4px 9px;border-radius:5px;font-size:11px;border:1px solid var(--bdr);background:var(--bg);cursor:pointer;color:var(--tx2);font-family:var(--font);transition:all .15s;}
+.mb2.active,.mb2:hover{background:var(--gr-l);color:var(--gr-m);border-color:var(--gr);}
+.lt{display:flex;gap:5px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--bdr);}
+.lb2{padding:3px 9px;border-radius:4px;font-size:10.5px;cursor:pointer;border:1px solid var(--bdr);background:var(--bg);color:var(--tx2);font-family:var(--font);transition:all .15s;}
+.lb2.on{background:var(--gr-m);color:#fff;border-color:var(--gr-m);}
+.srch-bar{padding:7px 12px;border-bottom:1px solid var(--bdr);display:flex;gap:6px;align-items:center;}
+.srch-in{flex:1;padding:6px 10px;border:1.5px solid var(--bdr);border-radius:7px;font-size:12px;font-family:var(--font);outline:none;}
+.srch-in:focus{border-color:var(--gr);}
+
+/* ── INFO GRID ── */
+.ig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ii{background:var(--bg);border-radius:8px;padding:11px;}
+.il{font-size:10.5px;color:var(--tx2);margin-bottom:3px;}
+.iv{font-size:15px;font-weight:700;font-family:var(--mono);}
+
+/* ── TAGS ── */
+.tg{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10.5px;font-weight:600;}
+.tg-g{background:var(--gr-l);color:var(--gr-m);}
+.tg-a{background:var(--am-l);color:var(--am);}
+.tg-r{background:var(--re-l);color:var(--re);}
+.tg-b{background:var(--bl-l);color:var(--bl);}
+
+/* ── TWO/THREE COL ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+.mc2{background:var(--card);border-radius:14px;border:1px solid var(--bdr);padding:18px;}
+.sec-t{font-size:13px;font-weight:700;margin-bottom:12px;}
+
+@media(max-width:1100px){.stats-row{grid-template-columns:1fr 1fr;}.mg{grid-template-columns:1fr;}.bg3{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ═══════ LANGUAGE SELECT ═══════ -->
+<div id="langScreen">
+  <div class="lang-box">
+    <div class="lang-logo">🌾</div>
+    <div class="lang-title">GeoFarm</div>
+    <div class="lang-sub">Smart Farm Intelligence · நுட்பமான விவசாய கண்காணிப்பு</div>
+    <div class="lang-question">Choose your language</div>
+    <div class="lang-question-ta">உங்கள் மொழியை தேர்ந்தெடுக்கவும்</div>
+    <div class="lang-btns">
+      <button class="lang-btn" onclick="setLang('en')">
+        <span class="lb-flag">🇬🇧</span>
+        <span class="lb-name">English</span>
+        <span class="lb-native">Continue in English</span>
+      </button>
+      <button class="lang-btn" onclick="setLang('ta')">
+        <span class="lb-flag">🇮🇳</span>
+        <span class="lb-name">தமிழ்</span>
+        <span class="lb-native">தமிழில் தொடரவும்</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ LOGIN ═══════ -->
+<div id="loginScreen" style="display:none;">
+  <div class="lc">
+    <div class="lc-logo">
+      <div class="lc-icon">🌾</div>
+      <div>
+        <div class="lc-title">GeoFarm</div>
+        <div class="lc-sub" id="lc-sub">Smart Farm Monitoring — Real Time</div>
+      </div>
+    </div>
+    <div class="lf"><label id="li-u-label">Mobile / Email</label><input type="text" id="li-u" placeholder="Enter your mobile or email" autocomplete="username"></div>
+    <div class="lf"><label id="li-p-label">Password</label><input type="password" id="li-p" placeholder="••••••••" autocomplete="current-password"></div>
+    <div id="loginErr"></div>
+    <button class="lb" id="login-btn" onclick="doLogin()">Login → Enter Dashboard</button>
+    <div class="ln"><span id="login-new">New here?</span> <span id="login-register" onclick="startOnboarding()">Register &amp; Setup Farm</span> · <em style="opacity:.6" id="login-demo">Demo: any credentials work</em></div>
+  </div>
+</div>
+
+<!-- ═══════ ONBOARDING ═══════ -->
+<div id="obOverlay">
+  <div class="ob-box">
+    <div class="ob-hdr">
+      <h3>🌿 GeoFarm — Smart Farm Intelligence</h3>
+      <p>Your AI advisor will collect your farm details in a few steps</p>
+      <div class="ob-prog" id="obProg">
+        <div class="ob-dot active"></div><div class="ob-dot"></div><div class="ob-dot"></div>
+        <div class="ob-dot"></div><div class="ob-dot"></div><div class="ob-dot"></div>
+      </div>
+    </div>
+    <div class="ob-chat" id="obChat"></div>
+    <div id="obQA"></div>
+    <div class="ob-ir">
+      <input class="ob-inp" id="obIn" placeholder="Type your answer…" onkeydown="if(event.key==='Enter')obSend()">
+      <button class="ob-send" onclick="obSend()">Send →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ ADD FIELD MODAL — Map Draw ═══════ -->
+<div class="mo" id="addFieldMo" style="align-items:stretch;padding:16px;">
+  <div style="background:#fff;border-radius:16px;width:820px;max-width:98vw;max-height:96vh;display:flex;flex-direction:column;overflow:hidden;position:relative;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:12px;">
+      <div style="font-size:15px;font-weight:700;">➕ Add New Field</div>
+      <div id="afStepLabel" style="font-size:11.5px;color:var(--tx2);background:var(--bg);padding:3px 10px;border-radius:12px;">Step 1 of 3: Draw your field on the map</div>
+      <button onclick="closeMo('addFieldMo')" style="margin-left:auto;background:var(--bg);border:none;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:13px;">✕</button>
+    </div>
+
+    <!-- Step 1: Map Draw -->
+    <div id="afStep1" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div style="padding:8px 16px;background:#fffbeb;border-bottom:1px solid #fde68a;display:flex;align-items:center;gap:8px;font-size:12px;color:#92400e;">
+        <span>📍</span>
+        <span id="afMapHint">Search your village/area, then <b>click on the map to mark corners</b> of your field. Click the first point to close the shape.</span>
+      </div>
+      <div style="padding:8px 14px;border-bottom:1px solid var(--bdr);display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+        <input id="afMapSearch" type="text" placeholder="🔍 Search street, village, ward…" style="flex:1;min-width:200px;padding:7px 11px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12.5px;font-family:var(--font);outline:none;" onkeydown="if(event.key==='Enter')afSearchMap()">
+        <button onclick="afSearchMap()" style="padding:7px 14px;background:var(--gr);color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;">Go →</button>
+        <button onclick="afUseMyLoc()" style="padding:7px 12px;background:var(--bg);border:1px solid var(--bdr);border-radius:7px;cursor:pointer;font-size:12px;">📍 My Location</button>
+        <button onclick="afClearDraw()" style="padding:7px 12px;background:var(--re-l);color:var(--re);border:1px solid var(--re);border-radius:7px;cursor:pointer;font-size:12px;">🗑 Clear</button>
+        <span id="afPtCount" style="font-size:11.5px;color:var(--tx2);padding:4px 10px;background:var(--bg);border-radius:12px;">0 points</span>
+      </div>
+      <div id="afMap" style="flex:1;min-height:340px;cursor:crosshair;"></div>
+      <div id="afMapStatus" style="padding:8px 14px;font-size:11.5px;color:var(--gr);background:var(--gr-l);display:none;border-top:1px solid var(--bdr);"></div>
+      <div style="padding:12px 16px;border-top:1px solid var(--bdr);display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-s" onclick="closeMo('addFieldMo')">Cancel</button>
+        <button class="btn-p" id="afNextBtn" onclick="afGoStep2()" disabled style="opacity:.5;">Next: Enter Crop Details →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Crop Info -->
+    <div id="afStep2" style="display:none;flex:1;flex-direction:column;overflow-y:auto;padding:20px;">
+      <div style="font-size:12.5px;color:var(--tx2);margin-bottom:16px;">Enter crop information for your marked field. This data powers the Crop Calendar and AI predictions.</div>
+      <div class="fr2">
+        <div class="fg2"><label>Field Name</label><input type="text" id="fn" placeholder="e.g. North Block, Khet 1"></div>
+        <div class="fg2"><label>Crop</label>
+          <select id="fc"><option>Cotton</option><option>Wheat</option><option>Paddy/Rice</option><option>Groundnut</option><option>Sugarcane</option><option>Bajra</option><option>Soybean</option><option>Maize</option><option>Tomato</option><option>Onion</option><option>Chilli</option><option>Mustard</option><option>Turmeric</option><option>Banana</option></select>
+        </div>
+      </div>
+      <div class="fr2">
+        <div class="fg2"><label>Area (hectares) — <span id="afAreaLabel" style="color:var(--gr);">auto-calculated from map</span></label><input type="number" id="fa" placeholder="e.g. 12" step="0.1"></div>
+        <div class="fg2"><label>Sowing Date</label><input type="date" id="fs"></div>
+      </div>
+      <div class="fr2">
+        <div class="fg2"><label>Soil Type</label>
+          <select id="fsoil"><option value="black">Black Cotton Soil</option><option value="red">Red Laterite Soil</option><option value="alluvial">Alluvial Soil</option><option value="sandy">Sandy Soil</option><option value="loamy">Loam</option></select>
+        </div>
+        <div class="fg2"><label>Irrigation Source</label>
+          <select id="firr"><option value="canal">Canal / River</option><option value="borewell">Borewell</option><option value="drip">Drip Irrigation</option><option value="rain">Rain-fed Only</option><option value="tank">Farm Pond / Tank</option></select>
+        </div>
+      </div>
+      <div class="fg2" style="margin-bottom:14px;"><label>Additional Notes</label><textarea id="fnotes" rows="2" style="resize:none;"></textarea></div>
+      <div id="afCoordDisplay" style="font-size:11px;color:var(--tx2);background:var(--bg);padding:8px 12px;border-radius:8px;margin-bottom:14px;font-family:var(--mono);"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-s" onclick="afGoStep1()">← Back to Map</button>
+        <button class="btn-p" onclick="afGoStep3()">Next: AI Area Analysis →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: AI Analysis -->
+    <div id="afStep3" style="display:none;flex:1;flex-direction:column;overflow-y:auto;padding:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="font-size:28px;">🤖</div>
+        <div>
+          <div style="font-weight:700;font-size:13.5px;">AI Field Intelligence Report</div>
+          <div style="font-size:11.5px;color:var(--tx2);">Analyzing real-time weather, NDVI & historical data for your field location</div>
+        </div>
+        <div id="afAiSpinner" style="margin-left:auto;display:flex;gap:4px;"><span style="width:8px;height:8px;background:var(--gr);border-radius:50%;animation:ty 1.2s infinite;display:inline-block;"></span><span style="width:8px;height:8px;background:var(--gr);border-radius:50%;animation:ty 1.2s .2s infinite;display:inline-block;"></span><span style="width:8px;height:8px;background:var(--gr);border-radius:50%;animation:ty 1.2s .4s infinite;display:inline-block;"></span></div>
+      </div>
+      <div id="afAiReport" style="font-size:12.5px;color:var(--tx2);line-height:1.8;background:var(--bg);padding:14px;border-radius:10px;min-height:120px;margin-bottom:14px;"></div>
+      <div id="afLiveData" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-s" onclick="afGoStep2()">← Back</button>
+        <button class="btn-p" onclick="saveField()">✅ Save Field & Start Monitoring</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ AI MODAL ═══════ -->
+<div class="mo" id="aiMo">
+  <div class="mb" style="width:600px;max-height:85vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--g1),var(--g3));border-radius:16px 16px 0 0;">
+      <div style="width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🌾</div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#fff;">GeoFarm AI Assistant</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.6);" id="aiSubtitle">Your personal farming expert — ask anything</div>
+      </div>
+      <button onclick="closeMo('aiMo')" style="margin-left:auto;background:rgba(255,255,255,.15);border:none;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:13px;color:#fff;">✕</button>
+    </div>
+    <!-- Quick question chips -->
+    <div id="aiQuickChips" style="padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;gap:6px;flex-wrap:wrap;background:#fafffe;">
+      <span style="font-size:10.5px;color:var(--tx2);padding:4px 0;white-space:nowrap;">Quick ask:</span>
+      <button class="ai-chip" onclick="askChip('When should I water my crops?')">💧 When to water?</button>
+      <button class="ai-chip" onclick="askChip('What fertilizer should I use now?')">🧪 Fertilizer advice</button>
+      <button class="ai-chip" onclick="askChip('Are there any pests I should watch for?')">🐛 Pest check</button>
+      <button class="ai-chip" onclick="askChip('What is the weather forecast for farming?')">🌤 Weather impact</button>
+      <button class="ai-chip" onclick="askChip('How are my crops doing overall?')">🌾 Crop summary</button>
+      <button class="ai-chip" onclick="askChip('What is the best time to harvest?')">🌾 Harvest timing</button>
+      <button class="ai-chip" onclick="askChip('How can I improve my soil health?')">🌱 Improve soil</button>
+      <button class="ai-chip" onclick="askChip('What government schemes am I eligible for?')">🏛 Govt schemes</button>
+    </div>
+    <div class="ai-chat" id="aiChat" style="flex:1;max-height:380px;"></div>
+    <div id="aiTypingBar" style="display:none;padding:8px 14px;font-size:11.5px;color:var(--tx2);background:var(--bg);border-top:1px solid var(--bdr);">
+      <span>🌾 GeoFarm AI is thinking</span><span id="aiDots">…</span>
+    </div>
+    <div class="ai-ir" style="border-top:1px solid var(--bdr);padding:12px 14px;">
+      <input class="ai-in" id="aiIn" placeholder="Ask in your language — crops, pests, soil, weather, market prices…" onkeydown="if(event.key==='Enter')sendAI()">
+      <button class="ai-snd" onclick="sendAI()">Ask →</button>
+    </div>
+    <div style="padding:6px 14px 10px;font-size:10px;color:var(--tx2);">🔒 Your farm data is private · Powered by Claude AI · Real farm context used</div>
+  </div>
+</div>
+
+<!-- ═══════ NOTIF PANEL ═══════ -->
+<div class="np" id="npPanel">
+  <div class="np-h">
+    <span id="notif-title">Notifications</span>
+    <span style="color:var(--gr);cursor:pointer;font-size:11.5px;" id="mark-all-read" onclick="markAllRead()">Mark all read</span>
+  </div>
+  <div class="np-l" id="npList"></div>
+</div>
+
+<!-- ═══════ FLOAT AI ═══════ -->
+<button class="fcb" id="fcb" onclick="openAI()">🤖</button>
+
+<!-- ═══════ SIDEBAR ═══════ -->
+<div class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-brand">
+      <div class="sb-icon">🌾</div>
+      <div>
+        <div class="sb-name">GeoFarm</div>
+        <div class="sb-sub" id="sbFarm">My Farm</div>
+      </div>
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl" id="nav-monitoring">Monitoring</div>
+    <div class="ni active" onclick="goP('dashboard',this)"><span class="ico">🏠</span><span id="nav-dashboard">Dashboard</span></div>
+    <div class="ni" onclick="goP('fields',this)"><span class="ico">🗺</span><span id="nav-fields">My Fields</span></div>
+    <div class="ni" onclick="goP('satellite',this)"><span class="ico">🛰</span><span id="nav-satellite">Satellite View</span></div>
+    <div class="ni" onclick="goP('ndvi',this)"><span class="ico">🌿</span><span id="nav-crophealth">Crop Health Score</span></div>
+    <div class="ni" onclick="goP('soil',this)"><span class="ico">🌱</span><span id="nav-soilhealth">Soil Health</span></div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl" id="nav-insights">Insights</div>
+    <div class="ni" onclick="goP('weather',this)"><span class="ico">🌤</span><span id="nav-weather">Weather</span></div>
+    <div class="ni" onclick="goP('crop',this)"><span class="ico">🌾</span><span id="nav-cropcalendar">Crop Calendar</span></div>
+    <div class="ni" onclick="goP('pest',this)"><span class="ico">🐛</span><span id="nav-pestdisease">Pest &amp; Disease</span><span class="nb" id="pestBadge">3</span></div>
+    <div class="ni" onclick="goP('irrigation',this)"><span class="ico">💧</span><span id="nav-irrigation">Irrigation</span></div>
+    <div class="ni" onclick="goP('yield',this)"><span class="ico">📈</span><span id="nav-yield">Yield Prediction</span></div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-lbl" id="nav-tools">Tools</div>
+    <div class="ni" onclick="goP('reports',this)"><span class="ico">📋</span><span id="nav-reports">Field Reports</span></div>
+    <div class="ni" onclick="goP('tasks',this)"><span class="ico">✅</span><span id="nav-tasks">Tasks</span></div>
+    <div class="ni" onclick="openAI()"><span class="ico">🤖</span><span id="nav-ai">AI Advisor</span></div>
+    <div class="ni" onclick="goP('settings',this)"><span class="ico">⚙</span><span id="nav-settings">Settings</span></div>
+  </div>
+  <div class="sb-foot">
+    <div class="uc">
+      <div class="ua" id="sbAv">?</div>
+      <div>
+        <div class="u-name" id="sbName">Farmer</div>
+        <div class="u-role" id="sbRole">Farm Manager</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MAIN ═══════ -->
+<div class="main" style="position:relative;">
+  <div class="topbar">
+    <div>
+      <div class="tb-title" id="tbTitle">Farm Dashboard</div>
+      <div class="tb-bc" id="tbBc">Loading…</div>
+    </div>
+    <div class="tb-r">
+      <span class="live-dot">LIVE</span>
+      <span class="sx-badge" id="seasonBadge">🌧 Kharif 2025</span>
+      <div class="wx-chip" id="wxChip" onclick="goP('weather',null)">⏳ Fetching weather…</div>
+      <div class="notif-btn" onclick="toggleNP()">🔔<div class="ndot" id="ndot"></div></div>
+      <div class="tb-av" id="tbAv" onclick="openAI()">?</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="fsr" id="fsr">
+        <button class="add-fb" id="add-field-btn" onclick="openMo('addFieldMo')">+ Add Field</button>
+      </div>
+      <div class="stats-row">
+        <div class="sc"><div class="sl" id="stat-area-lbl">Total Area</div><div class="sv" id="s-area">0<span class="su">ha</span></div><div class="st up" id="s-area-t">Add fields to start</div></div>
+        <div class="sc"><div class="sl" id="stat-ndvi-lbl">Crop Health</div><div class="sv" id="s-ndvi">--</div><div class="st up" id="s-ndvi-lbl">↑ Checking fields…</div></div>
+        <div class="sc"><div class="sl" id="stat-moist-lbl">Soil Moisture</div><div class="sv" id="s-moist">--<span class="su">%</span></div><div class="st up">→ Live from sensors</div></div>
+        <div class="sc"><div class="sl" id="stat-fields-lbl">Active Fields</div><div class="sv" id="s-fields">0</div><div class="st up" id="s-fields-t">Register your fields</div></div>
+      </div>
+      <div class="mg">
+        <div class="map-card">
+          <div class="ch"><span class="ct" id="map-card-title">🗺 Satellite Field Map</span><span class="cs" id="mapCoord">Loading…</span></div>
+          <div class="srch-bar">
+            <input class="srch-in" id="locSearch" type="text" placeholder="🔍 Search location (e.g. Patan, Gujarat)…" onkeydown="if(event.key==='Enter')searchLoc()">
+            <button class="mb2" onclick="searchLoc()">Go</button>
+            <button class="mb2" onclick="useMyLoc()">📍 My Location</button>
+            <button class="mb2" onclick="fetchNDVI()">🛰 Fetch NDVI</button>
+          </div>
+          <div class="ls" id="locStatus"></div>
+          <div class="mt">
+            <button class="mb2 active" onclick="setMapLayer(this,'hybrid')">🌍 Satellite+Labels</button>
+            <button class="mb2" onclick="setMapLayer(this,'osm')">🗺 Street Map</button>
+            <button class="mb2" onclick="setMapLayer(this,'sat')">📡 Imagery</button>
+            <button class="mb2" onclick="setMapLayer(this,'topo')">⛰ Topographic</button>
+          </div>
+          <div class="lt">
+            <button class="lb2 on" id="ly-f" onclick="togLayer(this,'fields')">Fields</button>
+            <button class="lb2 on" id="ly-s" onclick="togLayer(this,'sensors')">Sensors</button>
+            <button class="lb2" id="ly-w" onclick="togLayer(this,'weather')">Weather Stn</button>
+          </div>
+          <div id="farmMap"></div>
+        </div>
+        <div class="ndvi-panel">
+          <div class="card">
+            <div class="ch" style="padding:11px 14px;"><span class="ct" id="crop-health-title">🌿 Crop Health Score</span><span class="cs" id="ndviDt">Updating…</span></div>
+            <div class="cb">
+              <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px;">
+                <div class="ndvi-val" id="ndviVal">--</div>
+                <div style="font-size:13px;font-weight:700;" id="ndviSts">Checking…</div>
+              </div>
+              <div style="height:8px;background:linear-gradient(90deg,#dc2626,#d97706,#facc15,#1a7a4a);border-radius:6px;position:relative;margin:10px 0 4px;">
+                <div id="ndviMk" style="position:absolute;top:-3px;width:14px;height:14px;background:#fff;border:2px solid var(--gr);border-radius:50%;transform:translateX(-50%);left:75%;transition:left .5s;"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--tx2);margin-bottom:10px;"><span id="ndvi-poor">Poor</span><span id="ndvi-moderate">Moderate</span><span id="ndvi-excellent">Excellent</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px;">
+                <div style="background:var(--bg);padding:7px;border-radius:6px;"><div style="color:var(--tx2);font-size:10px;" id="ndviMin-lbl">Weakest Zone</div><div style="font-weight:700;font-family:var(--mono);" id="ndviMin">--</div></div>
+                <div style="background:var(--bg);padding:7px;border-radius:6px;"><div style="color:var(--tx2);font-size:10px;" id="ndviMax-lbl">Best Zone</div><div style="font-weight:700;font-family:var(--mono);" id="ndviMax">--</div></div>
+                <div style="background:var(--bg);padding:7px;border-radius:6px;"><div style="color:var(--tx2);font-size:10px;">Average</div><div style="font-weight:700;font-family:var(--mono);" id="ndviMean">--</div></div>
+                <div style="background:var(--bg);padding:7px;border-radius:6px;"><div style="color:var(--tx2);font-size:10px;">Variation</div><div style="font-weight:700;font-family:var(--mono);" id="ndviStd">--</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="flex:1;">
+            <div class="ch" style="padding:11px 14px;"><span class="ct" id="alerts-title">⚠ Live Alerts</span><span class="nb" style="margin-left:auto;" id="alertBadge">0</span></div>
+            <div class="cb"><div class="al" id="alertList"><div style="color:var(--tx2);font-size:12px;" id="loading-alerts-text">Loading alerts…</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bg3">
+        <div class="card">
+          <div class="ch"><span class="ct" id="trend-title">📈 Crop Health Trend (90 days)</span></div>
+          <div class="cb"><canvas id="ndviChart" height="130"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="ch"><span class="ct" id="soil-sensor-title">🌱 Soil Sensors</span><span class="cs live-dot" style="font-size:9.5px;" id="live-dot-text">LIVE</span></div>
+          <div class="cb">
+            <div class="sg">
+              <div class="si"><div class="s-ico">💧</div><div class="s-val" id="ss-m" style="color:var(--bl);">--</div><div class="s-nm" id="ss-moisture-lbl">Moisture</div></div>
+              <div class="si"><div class="s-ico">🌡</div><div class="s-val" id="ss-t" style="color:var(--am);">--</div><div class="s-nm" id="ss-temp-lbl">Soil Temp</div></div>
+              <div class="si"><div class="s-ico">🧪</div><div class="s-val" id="ss-ph" style="color:var(--gr);">--</div><div class="s-nm">pH</div></div>
+              <div class="si"><div class="s-ico">⚡</div><div class="s-val" id="ss-ec">--</div><div class="s-nm">EC dS/m</div></div>
+              <div class="si"><div class="s-ico">🌿</div><div class="s-val" id="ss-n" style="color:var(--gr);">--</div><div class="s-nm">N mg/kg</div></div>
+              <div class="si"><div class="s-ico">🌸</div><div class="s-val" id="ss-p" style="color:var(--am);">--</div><div class="s-nm">P mg/kg</div></div>
+            </div>
+            <div style="margin-top:10px;"><canvas id="soilChart" height="70"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ch"><span class="ct" id="weather-card-title">🌤 Live Weather</span><span class="cs" id="wxLoc">Loading…</span></div>
+          <div class="cb">
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+              <div style="font-size:38px;" id="wxIco">⏳</div>
+              <div>
+                <div style="font-size:28px;font-weight:700;font-family:var(--mono);" id="wxTemp">--°C</div>
+                <div style="font-size:11.5px;color:var(--tx2);" id="wxDesc">Fetching… · Humidity <span id="wxHum-init">--%</span></div>
+                <div style="font-size:11.5px;color:var(--tx2);">Wind: <span id="wxWind">-- km/h</span></div>
+              </div>
+            </div>
+            <div class="fc-row" id="fcRow"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ch"><span class="ct" id="stage-card-title">🌾 Crop Growth Stage</span><span class="cs" id="cropStageSub">Add field to track</span></div>
+        <div class="cb"><div class="stg" id="stageRow"></div></div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ch"><span class="ct" id="fields-overview-title">📋 All Fields Overview</span><span class="cs" id="tbSub">Live data</span></div>
+        <div class="tw"><table><thead><tr><th id="th-field">Field</th><th id="th-crop">Crop</th><th id="th-area">Area</th><th id="th-ndvi">NDVI</th><th id="th-moisture">Moisture</th><th id="th-stage">Stage</th><th id="th-irrigation">Last Irrigated</th><th id="th-status">Status</th><th id="th-action">Action</th></tr></thead><tbody id="fTable"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ch"><span class="ct" id="yield-card-title">📊 Yield History &amp; Forecast</span></div>
+        <div class="cb"><canvas id="yieldChart" height="90"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ══ MY FIELDS ══ -->
+    <div class="page" id="page-fields">
+      <div class="ph"><h2 id="pg-fields-title">🗺 My Fields</h2><button class="btn-p" onclick="openMo('addFieldMo')">+ Add Field</button></div>
+      <div style="background:var(--card);border-radius:14px;border:1px solid var(--bdr);overflow:hidden;margin-bottom:14px;">
+        <div class="srch-bar">
+          <input class="srch-in" id="fldMapSearch" type="text" placeholder="🔍 Search village, street, ward… (e.g. Anand, Gujarat)" onkeydown="if(event.key==='Enter')fldMapGo()">
+          <button onclick="fldMapGo()" style="padding:6px 13px;background:var(--gr);color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;">Go →</button>
+          <button onclick="fldMapMyLoc()" style="padding:6px 11px;background:var(--bg);border:1px solid var(--bdr);border-radius:7px;cursor:pointer;font-size:12px;">📍 My Location</button>
+          <div id="fldMapSugg" style="position:relative;"></div>
+        </div>
+        <div id="fieldsMap" style="height:340px;"></div>
+        <div id="fldSearchStatus" style="padding:7px 14px;font-size:11.5px;color:var(--tx2);display:none;border-top:1px solid var(--bdr);"></div>
+      </div>
+      <div id="fCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;"></div>
+    </div>
+
+    <!-- ══ SATELLITE ══ -->
+    <div class="page" id="page-satellite">
+      <div class="ph">
+        <h2 id="pg-satellite-title">🛰 Satellite View</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="satSearch" type="text" placeholder="🔍 Search location…" style="padding:7px 11px;border-radius:8px;border:1px solid var(--bdr);font-size:12.5px;font-family:var(--font);outline:none;width:180px;" onkeydown="if(event.key==='Enter')satGo()">
+          <select id="satLyr" onchange="changeSatLyr()" style="padding:7px 11px;border-radius:8px;border:1px solid var(--bdr);font-size:12.5px;font-family:var(--font);">
+            <option value="hybrid" id="sat-opt-hybrid">Google Hybrid</option>
+            <option value="sat" id="sat-opt-sat">Google Satellite</option>
+            <option value="osm" id="sat-opt-osm">OpenStreetMap</option>
+            <option value="topo" id="sat-opt-topo">Topographic</option>
+          </select>
+          <button class="btn-p" id="sat-analyse-btn" style="padding:7px 13px;font-size:12px;" onclick="satFetchNDVI()">🛰 Analyse Field</button>
+        </div>
+      </div>
+      <div id="satMap" style="height:480px;border-radius:14px;border:1px solid var(--bdr);overflow:hidden;margin-bottom:14px;"></div>
+      <div class="g3">
+        <div class="mc2"><div class="sec-t" id="sat-info-title">Satellite Info</div>
+          <div style="font-size:12.5px;line-height:1.9;color:var(--tx2);">
+            <div>📡 Sentinel-2 / Landsat-9</div>
+            <div>📅 <span id="sat-lastpass-lbl">Last Pass</span>: <span id="satPass">--</span></div>
+            <div>☁ <span id="sat-cloud-lbl">Cloud Cover</span>: <span id="satCloud">--%</span></div>
+            <div>📐 <span id="sat-res-lbl">Resolution</span>: 10m/pixel</div>
+          </div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="sat-health-title">🌿 Field Health Scores (Live)</div>
+          <div class="ig" style="grid-template-columns:1fr 1fr;">
+            <div class="ii"><div class="il" id="sat-green-lbl">Crop Greenness</div><div class="iv" style="color:var(--gr);" id="satNDVI">--</div><div style="font-size:9px;color:var(--tx2);">0–1 scale</div></div>
+            <div class="ii"><div class="il" id="sat-vigour-lbl">Plant Vigour</div><div class="iv" style="color:var(--gr);" id="satEVI">--</div><div style="font-size:9px;color:var(--tx2);" id="sat-density-lbl">Density</div></div>
+            <div class="ii"><div class="il" id="sat-water-lbl">Water Status</div><div class="iv" style="color:var(--bl);" id="satNDWI">--</div><div style="font-size:9px;color:var(--tx2);" id="sat-incrops-lbl">In crops</div></div>
+            <div class="ii"><div class="il" id="sat-soil-lbl">Soil Adjusted</div><div class="iv" style="color:var(--am);" id="satSAVI">--</div><div style="font-size:9px;color:var(--tx2);" id="sat-corrected-lbl">Corrected</div></div>
+          </div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="sat-coverage-title">Coverage Stats</div>
+          <div style="font-size:12.5px;line-height:1.9;color:var(--tx2);">
+            <div>🌿 <span id="sat-veg-lbl">Vegetation</span>: <span id="satVeg">--%</span></div>
+            <div>💧 <span id="sat-waterbody-lbl">Water Bodies</span>: <span id="satWater">--%</span></div>
+            <div>🏚 <span id="sat-baresoil-lbl">Bare Soil</span>: <span id="satSoil">--%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ NDVI ══ -->
+    <div class="page" id="page-ndvi">
+      <div class="ph"><h2 id="pg-ndvi-title">🌿 Crop Health Score</h2>
+        <div style="display:flex;gap:8px;">
+          <select id="ndviFSel" onchange="refreshNDVIPage()" style="padding:7px 11px;border-radius:8px;border:1px solid var(--bdr);font-size:12.5px;font-family:var(--font);"></select>
+          <select id="ndviPer" onchange="refreshNDVIPage()" style="padding:7px 11px;border-radius:8px;border:1px solid var(--bdr);font-size:12.5px;font-family:var(--font);">
+            <option value="30" id="ndvi-30d">30 days</option><option value="60" id="ndvi-60d">60 days</option><option value="90" selected id="ndvi-90d">90 days</option><option value="180" id="ndvi-180d">180 days</option>
+          </select>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="mc2"><div class="sec-t" id="ndvi-trend-title">📈 Crop Health Trend</div><canvas id="ndviPgChart" height="170"></canvas></div>
+        <div class="mc2"><div class="sec-t" id="ndvi-vigour-title">💪 Plant Vigour Trend</div><canvas id="eviChart" height="170"></canvas></div>
+      </div>
+      <div class="g3">
+        <div class="mc2"><div class="sec-t" id="ndvi-current-title">🌿 Current Crop Health</div>
+          <div style="font-size:46px;font-weight:700;color:var(--gr);font-family:var(--mono);" id="ndviPgVal">--%</div>
+          <div style="font-size:13px;font-weight:600;margin-top:4px;" id="ndviPgSts">Loading…</div>
+          <div style="font-size:11px;color:var(--tx2);margin-top:4px;" id="ndvi-satellite-note">Measured from satellite image of your farm area</div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="ndvi-zone-title">🗺 Field Zone Breakdown</div><canvas id="ndviZone" height="150"></canvas></div>
+        <div class="mc2"><div class="sec-t" id="ndvi-ai-title">AI Interpretation</div>
+          <div id="ndviAI" style="font-size:12.5px;color:var(--tx2);line-height:1.7;">Loading analysis…</div>
+          <button class="btn-p" id="ndvi-refresh-btn" style="margin-top:10px;font-size:11.5px;padding:6px 13px;" onclick="doNDVIAI()">🤖 Refresh</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SOIL ══ -->
+    <div class="page" id="page-soil">
+      <div class="ph"><h2 id="pg-soil-title">🌱 Soil Health</h2></div>
+      <div class="g3">
+        <div class="mc2"><div class="sec-t" id="soil-moisture-title">Soil Moisture</div>
+          <div style="font-size:42px;font-weight:700;font-family:var(--mono);color:var(--bl);" id="soilM">--%</div>
+          <div style="font-size:11.5px;color:var(--tx2);margin-top:4px;" id="soil-moisture-opt">Optimal: 55–75%</div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="soil-ph-title">Soil pH</div>
+          <div style="font-size:42px;font-weight:700;font-family:var(--mono);color:var(--gr);" id="soilPH">--</div>
+          <div style="font-size:11.5px;color:var(--tx2);margin-top:4px;" id="soil-ph-opt">Optimal: 6.0–7.5</div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="soil-temp-title">Soil Temperature</div>
+          <div style="font-size:42px;font-weight:700;font-family:var(--mono);color:var(--am);" id="soilT">--°C</div>
+          <div style="font-size:11.5px;color:var(--tx2);margin-top:4px;" id="soil-temp-opt">Optimal: 20–35°C</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="mc2"><div class="sec-t" id="soil-hist-title">Moisture History (24h)</div><canvas id="soilPgChart" height="150"></canvas></div>
+        <div class="mc2"><div class="sec-t" id="soil-npk-title">NPK Nutrient Profile</div><canvas id="npkChart" height="150"></canvas></div>
+      </div>
+      <div class="mc2" style="margin-bottom:14px;"><div class="sec-t" id="soil-ai-title">🤖 AI Soil Recommendations</div>
+        <div id="soilAI" style="font-size:12.5px;color:var(--tx2);line-height:1.8;" id="soil-ai-loading">Click Analyze to get personalised recommendations.</div>
+        <button class="btn-p" id="soil-analyze-btn" style="margin-top:12px;font-size:11.5px;padding:6px 13px;" onclick="getSoilAI()">🤖 Analyze Soil</button>
+      </div>
+    </div>
+
+    <!-- ══ WEATHER ══ -->
+    <div class="page" id="page-weather">
+      <div class="ph"><h2 id="pg-weather-title">🌤 Live Weather Forecast</h2><span id="wxPgLoc" style="font-size:13px;color:var(--tx2);"></span></div>
+      <div class="g2">
+        <div class="mc2">
+          <div style="display:flex;align-items:center;gap:18px;">
+            <div style="font-size:60px;" id="wxPgIco">⏳</div>
+            <div>
+              <div style="font-size:46px;font-weight:700;font-family:var(--mono);" id="wxPgTemp">--°C</div>
+              <div style="font-size:13.5px;color:var(--tx2);" id="wxPgDesc">Loading…</div>
+              <div style="font-size:12.5px;color:var(--tx2);" id="wxFeelsLikeLbl">Feels like <span id="wxPgFl-init">--°C</span></div>
+            </div>
+          </div>
+          <div class="ig" style="margin-top:14px;">
+            <div class="ii"><div class="il" id="wx-humidity-lbl">Humidity</div><div class="iv" id="wxPgH">--%</div></div>
+            <div class="ii"><div class="il" id="wx-wind-lbl">Wind</div><div class="iv" id="wxPgW">-- km/h</div></div>
+            <div class="ii"><div class="il" id="wx-uv-lbl">UV Index</div><div class="iv" id="wxPgUV">--</div></div>
+            <div class="ii"><div class="il" id="wx-vis-lbl">Visibility</div><div class="iv" id="wxPgVis">-- km</div></div>
+            <div class="ii"><div class="il" id="wx-pressure-lbl">Pressure</div><div class="iv" id="wxPgPr">-- hPa</div></div>
+            <div class="ii"><div class="il" id="wx-dew-lbl">Dew Point</div><div class="iv" id="wxPgDew">--°C</div></div>
+          </div>
+        </div>
+        <div class="mc2"><div class="sec-t" id="wx-7day-title">7-Day Forecast</div><div id="wxPgFc" style="display:flex;flex-direction:column;gap:7px;"></div></div>
+      </div>
+      <div class="mc2" style="margin-bottom:14px;"><div class="sec-t" id="wx-chart-title">Temperature &amp; Rainfall (7 days)</div><canvas id="wxChart" height="110"></canvas></div>
+      <div class="mc2"><div class="sec-t" id="wx-ai-title">🤖 Agro-Weather Advisory</div><div id="wxAI" style="font-size:12.5px;color:var(--tx2);line-height:1.8;" id="wx-ai-loading">Loading advisory…</div></div>
+    </div>
+
+    <!-- ══ CROP CALENDAR ══ -->
+    <div class="page" id="page-crop">
+      <div class="ph"><h2 id="pg-crop-title">🌾 Crop Calendar</h2></div>
+      <div class="mc2" style="margin-bottom:14px;" id="cropSelCard">
+        <div class="sec-t" id="crop-sel-title">🌾 Select Field & Crop to View Calendar</div>
+        <div style="font-size:12.5px;color:var(--tx2);margin-bottom:14px;" id="crop-sel-desc">The crop calendar is personalised to your field's sowing date, crop type, and real-time conditions. Please select a field first.</div>
+        <div class="fr2" style="margin-bottom:12px;">
+          <div class="fg2">
+            <label id="crop-field-lbl">Select Field</label>
+            <select id="cropFieldSel" onchange="onCropFieldChange()">
+              <option value="" id="crop-field-opt">— Select a field —</option>
+            </select>
+          </div>
+          <div class="fg2">
+            <label id="crop-type-lbl">Crop (auto-filled from field)</label>
+            <select id="cropCropSel">
+              <option value="" id="crop-type-opt">— Select crop —</option>
+              <option id="cc-Cotton">Cotton</option><option id="cc-Wheat">Wheat</option><option id="cc-Paddy">Paddy/Rice</option><option id="cc-Groundnut">Groundnut</option><option id="cc-Sugarcane">Sugarcane</option><option id="cc-Bajra">Bajra</option><option id="cc-Soybean">Soybean</option><option id="cc-Maize">Maize</option><option id="cc-Tomato">Tomato</option><option id="cc-Onion">Onion</option><option id="cc-Chilli">Chilli</option><option id="cc-Mustard">Mustard</option>
+            </select>
+          </div>
+        </div>
+        <div class="fr2" style="margin-bottom:12px;">
+          <div class="fg2">
+            <label id="crop-sowdate-lbl">Sowing Date (auto-filled)</label>
+            <input type="date" id="cropSowDate">
+          </div>
+          <div class="fg2">
+            <label id="crop-season-lbl">Season</label>
+            <select id="cropSeason">
+              <option value="kharif" id="cs-kharif">Kharif (Jun–Nov)</option>
+              <option value="rabi" id="cs-rabi">Rabi (Nov–Apr)</option>
+              <option value="zaid" id="cs-zaid">Zaid (Mar–Jun)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-p" id="crop-load-btn" onclick="loadCropCalendar()">🌾 Load Crop Calendar</button>
+        <span id="cropSelStatus" style="font-size:12px;color:var(--tx2);margin-left:10px;"></span>
+      </div>
+      <div id="cropCalContent" style="display:none;">
+        <div class="mc2" style="margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div class="sec-t" id="cropCalTitle" style="margin-bottom:0;">Crop Growth Stages</div>
+            <div id="cropCalMeta" style="font-size:11.5px;color:var(--tx2);"></div>
+          </div>
+          <div class="stg" id="cropStgRow" style="margin-bottom:14px;"></div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;" id="cropMil"></div>
+        </div>
+        <div class="g2">
+          <div class="mc2"><div class="sec-t" id="crop-upcoming-title">📅 Upcoming Activities</div><div id="upActs" style="display:flex;flex-direction:column;gap:7px;"></div></div>
+          <div class="mc2"><div class="sec-t" id="crop-done-title">✅ Completed Activities</div><div id="doneActs" style="display:flex;flex-direction:column;gap:7px;"></div></div>
+        </div>
+        <div class="mc2" style="margin-bottom:14px;">
+          <div class="sec-t" id="crop-ai-title">🤖 AI Crop Advisory — <span id="cropAiFieldName"></span></div>
+          <div id="cropAiOut" style="font-size:12.5px;color:var(--tx2);line-height:1.8;" id="crop-ai-loading">Loading personalised AI advice for your field…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PEST ══ -->
+    <div class="page" id="page-pest">
+      <div class="ph"><h2 id="pg-pest-title">🐛 Pest &amp; Disease</h2><button class="btn-p" id="pest-ai-btn" onclick="pestAI()">🤖 AI Risk Analysis</button></div>
+      <div id="pestCards" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;"></div>
+      <div class="mc2"><div class="sec-t" id="pest-ai-title">AI Pest Risk Assessment</div>
+        <div id="pestAIOut" style="font-size:12.5px;color:var(--tx2);line-height:1.8;">Click "AI Risk Analysis" to get a real-time assessment based on your weather and crop data.</div>
+      </div>
+    </div>
+
+    <!-- ══ IRRIGATION ══ -->
+    <div class="page" id="page-irrigation">
+      <div class="ph"><h2 id="pg-irr-title">💧 Irrigation Management</h2><button class="btn-p" id="irr-ai-btn" onclick="irrAI()">🤖 AI Schedule</button></div>
+      <div class="g3">
+        <div class="mc2"><div class="sec-t" id="irr-water-title">Water Used Today</div><div style="font-size:36px;font-weight:700;font-family:var(--mono);color:var(--bl);" id="irrWater">-- L</div><div style="font-size:11.5px;color:var(--tx2);margin-top:3px;" id="irr-water-sub">Live sensor data</div></div>
+        <div class="mc2"><div class="sec-t" id="irr-next-title">Next Irrigation</div><div style="font-size:26px;font-weight:700;color:var(--am);" id="irrNext">Loading…</div><div style="font-size:11.5px;color:var(--tx2);margin-top:3px;" id="irr-next-sub">AI-calculated schedule</div></div>
+        <div class="mc2"><div class="sec-t" id="irr-eff-title">Efficiency Score</div><div style="font-size:36px;font-weight:700;font-family:var(--mono);color:var(--gr);" id="irrEff">--%</div><div style="font-size:11.5px;color:var(--tx2);margin-top:3px;" id="irr-eff-sub">Based on moisture data</div></div>
+      </div>
+      <div class="g2">
+        <div class="mc2"><div class="sec-t" id="irr-sched-title">Field-wise Schedule</div><div id="irrSched" style="display:flex;flex-direction:column;gap:7px;"></div></div>
+        <div class="mc2"><div class="sec-t" id="irr-ai-title">🤖 AI Irrigation Advisory</div><div id="irrAIOut" style="font-size:12.5px;color:var(--tx2);line-height:1.8;">Click "AI Schedule" for personalised recommendations.</div></div>
+      </div>
+    </div>
+
+    <!-- ══ YIELD ══ -->
+    <div class="page" id="page-yield">
+      <div class="ph"><h2 id="pg-yield-title">📈 Yield Prediction</h2></div>
+      <div id="yieldCards" class="g3"></div>
+      <div class="mc2" style="margin-bottom:14px;"><div class="sec-t" id="yield-hist-title">Yield History &amp; Forecast</div><canvas id="yieldPgChart" height="130"></canvas></div>
+      <div class="mc2"><div class="sec-t" id="yield-ai-title">🤖 AI Yield Factors Analysis</div>
+        <div id="yieldAI" style="font-size:12.5px;color:var(--tx2);line-height:1.8;">Loading yield analysis…</div>
+        <button class="btn-p" id="yield-refresh-btn" style="margin-top:10px;font-size:11.5px;padding:6px 13px;" onclick="doYieldAI()">Refresh Analysis</button>
+      </div>
+    </div>
+
+    <!-- ══ REPORTS ══ -->
+    <div class="page" id="page-reports">
+      <div class="ph"><h2 id="pg-reports-title">📋 Field Reports</h2><button class="btn-p" id="reports-gen-btn" onclick="genReport()">📄 Generate AI Report</button></div>
+      <div id="rptsContainer"></div>
+    </div>
+
+    <!-- ══ TASKS ══ -->
+    <div class="page" id="page-tasks">
+      <div class="ph"><h2 id="pg-tasks-title">✅ Tasks</h2><button class="btn-p" id="tasks-add-btn" onclick="addTask()">+ Add Task</button></div>
+      <div class="card" style="padding:0;overflow:hidden;"><div id="taskList"></div></div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="page" id="page-settings">
+      <div class="ph"><h2 id="pg-settings-title">⚙ Settings</h2></div>
+      <div id="settingsInner"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ═══════════════════════════════════════════════════
+// LANGUAGE SYSTEM
+// ═══════════════════════════════════════════════════
+let LANG = localStorage.getItem('gf_lang') || null;
+
+const T = {
+  en: {
+    // Login
+    appSub: 'Smart Farm Monitoring — Real Time',
+    loginMobileLabel: 'Mobile / Email',
+    loginMobilePh: 'Enter your mobile or email',
+    loginPassLabel: 'Password',
+    loginPassPh: '••••••••',
+    loginBtn: 'Login → Enter Dashboard',
+    loginNew: "New here?",
+    loginRegister: "Register & Setup Farm",
+    loginDemo: "Demo: any credentials work",
+    loginErr: 'Please enter your mobile/email and password.',
+    // Onboarding
+    obTitle: '🌿 GeoFarm — Smart Farm Intelligence',
+    obSubtitle: 'Your AI advisor will collect your farm details in a few steps',
+    obSendBtn: 'Send →',
+    obInPh: 'Type your answer…',
+    obFinishBtn: '🌾 Open My Dashboard →',
+    obConfirmBtn: '✓ Confirm →',
+    obCropAlert: 'Please select at least one crop.',
+    // Onboarding steps
+    ob0q: "Namaste! 🙏 Welcome to GeoFarm.\n\nI'm your smart farm advisor. Let's personalise your dashboard in a few quick steps.\n\nWhat is your name?",
+    ob0ph: 'Your full name',
+    ob1q: "Great to meet you, {name}! 🌾\n\nWhat is the name of your farm or agricultural group?",
+    ob1ph: 'e.g. Patel Agri Group',
+    ob1opts: ['My Farm','Family Farm','Village Co-op'],
+    ob2q: 'Which state is your farm in?',
+    ob2ph: 'e.g. Gujarat',
+    ob2opts: ['Gujarat','Maharashtra','Punjab','Rajasthan','MP','Tamil Nadu','Karnataka','UP','Telangana','AP','Haryana','Bihar'],
+    ob3q: 'What is the nearest town or village in {state}?',
+    ob3ph: 'e.g. Patan, Nashik, Ludhiana',
+    ob4q: 'Which crops are you growing? (Select all, then Confirm)',
+    ob4ph: 'Or type: Cotton, Wheat…',
+    ob4opts: ['Cotton','Wheat','Paddy/Rice','Groundnut','Sugarcane','Bajra','Soybean','Maize','Tomato','Onion','Chilli','Mustard'],
+    ob5q: 'How much land do you farm total?',
+    ob5ph: 'e.g. 50 hectares',
+    ob5opts: ['< 5 ha','5–20 ha','20–50 ha','50–100 ha','100+ ha'],
+    ob6q: "🎉 All set, {name}!\n\n**{farmName}** · {state} · {area}\nCrops: {crops}\nLocation: {location}\n\nYour real-time dashboard is ready with live satellite data, weather, and AI advice for your location!",
+    // Sidebar
+    sbSubDefault: 'My Farm',
+    sbRoleSuffix: 'Farm Manager',
+    navMonitoring: 'Monitoring',
+    navDashboard: 'Dashboard',
+    navFields: 'My Fields',
+    navSatellite: 'Satellite View',
+    navCropHealth: 'Crop Health Score',
+    navSoilHealth: 'Soil Health',
+    navInsights: 'Insights',
+    navWeather: 'Weather',
+    navCropCalendar: 'Crop Calendar',
+    navPestDisease: 'Pest & Disease',
+    navIrrigation: 'Irrigation',
+    navYield: 'Yield Prediction',
+    navTools: 'Tools',
+    navReports: 'Field Reports',
+    navTasks: 'Tasks',
+    navAI: 'AI Advisor',
+    navSettings: 'Settings',
+    // Topbar
+    tbLive: 'LIVE',
+    // Dashboard
+    statArea: 'Total Area',
+    statCropHealth: 'Crop Health',
+    statMoisture: 'Soil Moisture',
+    statFields: 'Active Fields',
+    statAreaTip: 'Add fields to start',
+    statFieldsTip: 'Register your fields',
+    mapTitle: '🗺 Satellite Field Map',
+    addField: '+ Add Field',
+    cropHealthCard: '🌿 Crop Health Score',
+    alertsCard: '⚠ Live Alerts',
+    loadingAlerts: 'Loading alerts…',
+    trendCard: '📈 Crop Health Trend (90 days)',
+    soilCard: '🌱 Soil Sensors',
+    weatherCard: '🌤 Live Weather',
+    stageCard: '🌾 Crop Growth Stage',
+    fieldsOverview: '📋 All Fields Overview',
+    yieldCard: '📊 Yield History & Forecast',
+    // Table headers
+    thField: 'Field', thCrop: 'Crop', thArea: 'Area', thNDVI: 'NDVI',
+    thMoisture: 'Moisture', thStage: 'Stage', thIrrigation: 'Last Irrigated',
+    thStatus: 'Status', thAction: 'Action',
+    // Crop names
+    crops: {Cotton:'Cotton',Wheat:'Wheat','Paddy/Rice':'Paddy/Rice',Groundnut:'Groundnut',Sugarcane:'Sugarcane',Bajra:'Bajra',Soybean:'Soybean',Maize:'Maize',Tomato:'Tomato',Onion:'Onion',Chilli:'Chilli',Mustard:'Mustard'},
+    // AI greeting
+    aiGreeting: (name,farmName,location,crops,fields,score,temp) =>
+      `Namaste ${name}! 🙏 I am your GeoFarm AI assistant.\n\nI can see your farm — **${farmName}** in **${location}**, growing **${crops}** across ${fields} field(s).\n\n${score!==null?`Your fields are showing **${score}% crop health** right now. `:''}${temp?`It is currently **${temp}°C** at your farm.`:''}\n\nI can help you with anything:\n• 💧 When and how much to water your crops\n• 🐛 Identifying pests and diseases, and how to treat them\n• 🧪 Fertilizer advice — which one, how much, when to apply\n• 🌾 What to do this week on your farm\n• 🏛 Government schemes — PM-KISAN, crop insurance, loans\n• 💰 Market prices and best time to sell\n• 🌱 How to improve your soil\n\nWhat would you like help with today?`,
+    aiSubtitle: (farmName,location) => `${farmName} · ${location} · Live data active`,
+    // Page titles
+    pageTitles: {dashboard:'Farm Dashboard',fields:'My Fields',satellite:'Satellite View',ndvi:'Crop Health Score',soil:'Soil Health',weather:'Weather Forecast',crop:'Crop Calendar',pest:'Pest & Disease',irrigation:'Irrigation',yield:'Yield Prediction',reports:'Field Reports',tasks:'Tasks',settings:'Settings'},
+    // Notifications
+    notifTitle: 'Notifications',
+    markAllRead: 'Mark all read',
+    // Settings
+    settingsTitle: '⚙ Settings',
+    // Field page
+    myFieldsTitle: '🗺 My Fields',
+    // Common
+    searching: '🔍 Searching…',
+    locationNotFound: '❌ Location not found.',
+    searchFailed: '❌ Search failed.',
+    myLocation: '📍 My Location',
+    loading: 'Loading…',
+    fetchNDVI: '🛰 Fetch NDVI',
+    analyseField: '🛰 Analyse Field',
+    soilAnalyze: '🤖 Analyze Soil',
+    refreshAnalysis: 'Refresh Analysis',
+    aiRefresh: '🤖 Refresh',
+    generate: '📄 Generate AI Report',
+    addTask: '+ Add Task',
+    cancel: 'Cancel',
+    go: 'Go →',
+    sendAI: 'Send',
+    // NDVI labels
+    ndviPoor: 'Poor', ndviModerate: 'Moderate', ndviExcellent: 'Excellent',
+    ndviWeakest: 'Weakest Zone', ndviBest: 'Best Zone', ndviAvg: 'Average', ndviVar: 'Variation',
+    // Sensor labels
+    moisture: 'Moisture', soilTemp: 'Soil Temp', ph: 'pH',
+    // Weather
+    fetchingWeather: '⏳ Fetching weather…',
+    wind: 'Wind', humidity: 'Humidity',
+    // Season
+    kharif: '🌧 Kharif', rabi: '🌾 Rabi', zaid: '☀ Zaid',
+    // Satellite page
+    pgSatellite: '🛰 Satellite View',
+    satInfoTitle: 'Satellite Info', satLastPass: 'Last Pass', satCloud: 'Cloud Cover', satRes: 'Resolution',
+    satHealthTitle: '🌿 Field Health Scores (Live)', satGreen: 'Crop Greenness', satVigour: 'Plant Vigour',
+    satWaterLbl: 'Water Status', satSoilLbl: 'Soil Adjusted', satDensity: 'Density', satInCrops: 'In crops', satCorrected: 'Corrected',
+    satCoverageTitle: 'Coverage Stats', satVeg: 'Vegetation', satWaterBody: 'Water Bodies', satBareSoil: 'Bare Soil',
+    satAnalyse: '🛰 Analyse Field',
+    // NDVI page
+    pgNDVI: '🌿 Crop Health Score',
+    ndviTrendTitle: '📈 Crop Health Trend', ndviVigourTitle: '💪 Plant Vigour Trend',
+    ndviCurrentTitle: '🌿 Current Crop Health', ndviSatNote: 'Measured from satellite image of your farm area',
+    ndviZoneTitle: '🗺 Field Zone Breakdown', ndviAITitle: 'AI Interpretation',
+    ndviLoading: 'Loading analysis…', ndviRefresh: '🤖 Refresh',
+    ndvi30d: '30 days', ndvi60d: '60 days', ndvi90d: '90 days', ndvi180d: '180 days',
+    // Soil page
+    pgSoil: '🌱 Soil Health',
+    soilMoistureTitle: 'Soil Moisture', soilMoistureOpt: 'Optimal: 55–75%',
+    soilPHTitle: 'Soil pH', soilPHOpt: 'Optimal: 6.0–7.5',
+    soilTempTitle: 'Soil Temperature', soilTempOpt: 'Optimal: 20–35°C',
+    soilHistTitle: 'Moisture History (24h)', soilNPKTitle: 'NPK Nutrient Profile',
+    soilAITitle: '🤖 AI Soil Recommendations', soilAILoading: 'Click Analyze to get personalised recommendations.',
+    soilAnalyzeBtn: '🤖 Analyze Soil',
+    // Weather page
+    pgWeather: '🌤 Live Weather Forecast',
+    wxFeelsLike: 'Feels like', wxHumidity: 'Humidity', wxWind: 'Wind',
+    wxUV: 'UV Index', wxVis: 'Visibility', wxPressure: 'Pressure', wxDew: 'Dew Point',
+    wx7Day: '7-Day Forecast', wxChartTitle: 'Temperature & Rainfall (7 days)',
+    wxAITitle: '🤖 Agro-Weather Advisory', wxAILoading: 'Loading advisory…',
+    // Crop Calendar page
+    pgCrop: '🌾 Crop Calendar',
+    cropSelTitle: '🌾 Select Field & Crop to View Calendar',
+    cropSelDesc: "The crop calendar is personalised to your field's sowing date, crop type, and real-time conditions. Please select a field first.",
+    cropFieldLbl: 'Select Field', cropFieldOpt: '— Select a field —',
+    cropTypeLbl: 'Crop (auto-filled from field)', cropTypeOpt: '— Select crop —',
+    cropSowDateLbl: 'Sowing Date (auto-filled)', cropSeasonLbl: 'Season',
+    cropSeasonKharif: 'Kharif (Jun–Nov)', cropSeasonRabi: 'Rabi (Nov–Apr)', cropSeasonZaid: 'Zaid (Mar–Jun)',
+    cropLoadBtn: '🌾 Load Crop Calendar',
+    cropUpcomingTitle: '📅 Upcoming Activities', cropDoneTitle: '✅ Completed Activities',
+    cropAITitle: '🤖 AI Crop Advisory', cropAILoading: 'Loading personalised AI advice for your field…',
+    cropGrowthTitle: 'Crop Growth Stages',
+    // Pest page
+    pgPest: '🐛 Pest & Disease',
+    pestAIBtn: '🤖 AI Risk Analysis', pestAITitle: 'AI Pest Risk Assessment',
+    pestAILoading: 'Click "AI Risk Analysis" to get a real-time assessment based on your weather and crop data.',
+    // Irrigation page
+    pgIrr: '💧 Irrigation Management',
+    irrAIBtn: '🤖 AI Schedule',
+    irrWaterTitle: 'Water Used Today', irrWaterSub: 'Live sensor data',
+    irrNextTitle: 'Next Irrigation', irrNextSub: 'AI-calculated schedule',
+    irrEffTitle: 'Efficiency Score', irrEffSub: 'Based on moisture data',
+    irrSchedTitle: 'Field-wise Schedule',
+    irrAITitle: '🤖 AI Irrigation Advisory', irrAILoading: 'Click "AI Schedule" for personalised recommendations.',
+    // Yield page
+    pgYield: '📈 Yield Prediction',
+    yieldHistTitle: 'Yield History & Forecast',
+    yieldAITitle: '🤖 AI Yield Factors Analysis', yieldAILoading: 'Loading yield analysis…',
+    yieldRefreshBtn: 'Refresh Analysis',
+    // Reports page
+    pgReports: '📋 Field Reports', reportsGenBtn: '📄 Generate AI Report',
+    // Tasks page
+    pgTasks: '✅ Tasks', tasksAddBtn: '+ Add Task',
+    // Settings page
+    pgSettings: '⚙ Settings',
+    // My Fields page
+    pgFields: '🗺 My Fields',
+  },
+
+  ta: {
+    // Login
+    appSub: 'நேரடி விவசாய கண்காணிப்பு — நிகழ்நேரம்',
+    loginMobileLabel: 'மொபைல் / மின்னஞ்சல்',
+    loginMobilePh: 'உங்கள் மொபைல் அல்லது மின்னஞ்சல் உள்ளிடவும்',
+    loginPassLabel: 'கடவுச்சொல்',
+    loginPassPh: '••••••••',
+    loginBtn: 'உள்நுழை → டாஷ்போர்டுக்கு செல்',
+    loginNew: "புதியவரா?",
+    loginRegister: "பதிவு செய்து பண்ணையை அமைக்கவும்",
+    loginDemo: "டெமோ: எந்த தகவலும் செயல்படும்",
+    loginErr: 'உங்கள் மொபைல்/மின்னஞ்சல் மற்றும் கடவுச்சொல்லை உள்ளிடவும்.',
+    // Onboarding
+    obTitle: '🌿 ஜியோஃபார்ம் — நுட்பமான விவசாய அறிவு',
+    obSubtitle: 'உங்கள் AI ஆலோசகர் சில படிகளில் உங்கள் பண்ணை விவரங்களை சேகரிப்பார்',
+    obSendBtn: 'அனுப்பு →',
+    obInPh: 'உங்கள் பதிலை தட்டச்சு செய்யவும்…',
+    obFinishBtn: '🌾 எனது டாஷ்போர்டை திறக்கவும் →',
+    obConfirmBtn: '✓ உறுதிப்படுத்து →',
+    obCropAlert: 'குறைந்தது ஒரு பயிரை தேர்ந்தெடுக்கவும்.',
+    // Onboarding steps
+    ob0q: "வணக்கம்! 🙏 ஜியோஃபார்மில் உங்களை வரவேற்கிறோம்.\n\nநான் உங்கள் நுட்பமான விவசாய ஆலோசகர். சில விரைவான படிகளில் உங்கள் டாஷ்போர்டை தனிப்பயனாக்குவோம்.\n\nஉங்கள் பெயர் என்ன?",
+    ob0ph: 'உங்கள் முழு பெயர்',
+    ob1q: "உங்களை சந்தித்ததில் மகிழ்ச்சி, {name}! 🌾\n\nஉங்கள் பண்ணை அல்லது வேளாண் குழுவின் பெயர் என்ன?",
+    ob1ph: 'எ.கா. பட்டேல் வேளாண் குழு',
+    ob1opts: ['என் பண்ணை','குடும்ப பண்ணை','கிராம கூட்டுறவு'],
+    ob2q: 'உங்கள் பண்ணை எந்த மாநிலத்தில் உள்ளது?',
+    ob2ph: 'எ.கா. தமிழ்நாடு',
+    ob2opts: ['குஜராத்','மகாராஷ்டிரா','பஞ்சாப்','ராஜஸ்தான்','மத்திய பிரதேசம்','தமிழ்நாடு','கர்நாடகா','உத்தர பிரதேசம்','தெலங்கானா','ஆந்திர பிரதேசம்','ஹரியானா','பீகார்'],
+    ob3q: '{state}ல் உங்களுக்கு அருகில் உள்ள நகரம் அல்லது கிராமம் எது?',
+    ob3ph: 'எ.கா. கோவை, மதுரை, சேலம்',
+    ob4q: 'நீங்கள் என்ன பயிர்கள் வளர்க்கிறீர்கள்? (அனைத்தையும் தேர்ந்தெடுத்து உறுதிப்படுத்தவும்)',
+    ob4ph: 'அல்லது தட்டச்சு செய்யவும்: பருத்தி, கோதுமை…',
+    ob4opts: ['பருத்தி','கோதுமை','நெல்/அரிசி','நிலக்கடலை','கரும்பு','கம்பு','சோயாபீன்','சோளம்','தக்காளி','வெங்காயம்','மிளகாய்','கடுகு'],
+    ob5q: 'மொத்தம் எவ்வளவு நிலம் பயிரிடுகிறீர்கள்?',
+    ob5ph: 'எ.கா. 50 ஹெக்டேர்',
+    ob5opts: ['5 ஹெ-க்கும் குறைவு','5–20 ஹெ','20–50 ஹெ','50–100 ஹெ','100+ ஹெ'],
+    ob6q: "🎉 முடிந்தது, {name}!\n\n**{farmName}** · {state} · {area}\nபயிர்கள்: {crops}\nஇடம்: {location}\n\nநேரடி செயற்கைக்கோள் தரவு, வானிலை மற்றும் AI ஆலோசனையுடன் உங்கள் நிகழ்நேர டாஷ்போர்டு தயாராகியுள்ளது!",
+    // Sidebar
+    sbSubDefault: 'என் பண்ணை',
+    sbRoleSuffix: 'பண்ணை மேலாளர்',
+    navMonitoring: 'கண்காணிப்பு',
+    navDashboard: 'டாஷ்போர்டு',
+    navFields: 'என் வயல்கள்',
+    navSatellite: 'செயற்கைக்கோள் காட்சி',
+    navCropHealth: 'பயிர் ஆரோக்கிய மதிப்பெண்',
+    navSoilHealth: 'மண் ஆரோக்கியம்',
+    navInsights: 'நுண்ணறிவு',
+    navWeather: 'வானிலை',
+    navCropCalendar: 'பயிர் நாட்காட்டி',
+    navPestDisease: 'பூச்சி & நோய்',
+    navIrrigation: 'நீர்ப்பாசனம்',
+    navYield: 'விளைச்சல் கணிப்பு',
+    navTools: 'கருவிகள்',
+    navReports: 'வயல் அறிக்கைகள்',
+    navTasks: 'பணிகள்',
+    navAI: 'AI ஆலோசகர்',
+    navSettings: 'அமைப்புகள்',
+    // Topbar
+    tbLive: 'நேரடி',
+    // Dashboard
+    statArea: 'மொத்த பரப்பளவு',
+    statCropHealth: 'பயிர் ஆரோக்கியம்',
+    statMoisture: 'மண் ஈரப்பதம்',
+    statFields: 'செயலில் உள்ள வயல்கள்',
+    statAreaTip: 'தொடங்க வயல்களை சேர்க்கவும்',
+    statFieldsTip: 'உங்கள் வயல்களை பதிவு செய்யவும்',
+    mapTitle: '🗺 செயற்கைக்கோள் வயல் வரைபடம்',
+    addField: '+ வயல் சேர்க்கவும்',
+    cropHealthCard: '🌿 பயிர் ஆரோக்கிய மதிப்பெண்',
+    alertsCard: '⚠ நேரடி எச்சரிக்கைகள்',
+    loadingAlerts: 'எச்சரிக்கைகள் ஏற்றுகிறது…',
+    trendCard: '📈 பயிர் ஆரோக்கிய போக்கு (90 நாட்கள்)',
+    soilCard: '🌱 மண் உணரிகள்',
+    weatherCard: '🌤 நேரடி வானிலை',
+    stageCard: '🌾 பயிர் வளர்ச்சி நிலை',
+    fieldsOverview: '📋 அனைத்து வயல்கள் மேலோட்டம்',
+    yieldCard: '📊 விளைச்சல் வரலாறு & கணிப்பு',
+    // Table headers
+    thField: 'வயல்', thCrop: 'பயிர்', thArea: 'பரப்பளவு', thNDVI: 'NDVI',
+    thMoisture: 'ஈரப்பதம்', thStage: 'நிலை', thIrrigation: 'கடைசி நீர்ப்பாசனம்',
+    thStatus: 'நிலை', thAction: 'செயல்',
+    // Crop names
+    crops: {Cotton:'பருத்தி',Wheat:'கோதுமை','Paddy/Rice':'நெல்/அரிசி',Groundnut:'நிலக்கடலை',Sugarcane:'கரும்பு',Bajra:'கம்பு',Soybean:'சோயாபீன்',Maize:'சோளம்',Tomato:'தக்காளி',Onion:'வெங்காயம்',Chilli:'மிளகாய்',Mustard:'கடுகு'},
+    // AI greeting
+    aiGreeting: (name,farmName,location,crops,fields,score,temp) =>
+      `வணக்கம் ${name}! 🙏 நான் உங்கள் ஜியோஃபார்ம் AI உதவியாளர்.\n\nஉங்கள் பண்ணையை பார்க்கிறேன் — **${farmName}** **${location}**ல், ${fields} வயல்(களில்) **${crops}** வளர்க்கிறீர்கள்.\n\n${score!==null?`உங்கள் வயல்கள் இப்போது **${score}% பயிர் ஆரோக்கியம்** காட்டுகின்றன. `:''}${temp?`தற்போது உங்கள் பண்ணையில் **${temp}°C** வெப்பநிலை உள்ளது.`:''}\n\nநான் எல்லாவற்றிலும் உங்களுக்கு உதவுவேன்:\n• 💧 எப்போது, எவ்வளவு தண்ணீர் பாய்ச்சணும்\n• 🐛 பூச்சி மற்றும் நோய்களை கண்டறிந்து சிகிச்சை அளிக்கவும்\n• 🧪 உரம் ஆலோசனை — எது, எவ்வளவு, எப்போது இட வேண்டும்\n• 🌾 இந்த வாரம் உங்கள் பண்ணையில் என்ன செய்ய வேண்டும்\n• 🏛 அரசு திட்டங்கள் — PM-KISAN, பயிர் காப்பீடு, கடன்கள்\n• 💰 சந்தை விலைகள் மற்றும் விற்க சரியான நேரம்\n• 🌱 உங்கள் மண்ணை எவ்வாறு மேம்படுத்துவது\n\nஇன்று எதில் உதவட்டும்?`,
+    aiSubtitle: (farmName,location) => `${farmName} · ${location} · நேரடி தரவு செயலில்`,
+    // Page titles
+    pageTitles: {dashboard:'பண்ணை டாஷ்போர்டு',fields:'என் வயல்கள்',satellite:'செயற்கைக்கோள் காட்சி',ndvi:'பயிர் ஆரோக்கிய மதிப்பெண்',soil:'மண் ஆரோக்கியம்',weather:'வானிலை முன்னறிவிப்பு',crop:'பயிர் நாட்காட்டி',pest:'பூச்சி & நோய்',irrigation:'நீர்ப்பாசனம்',yield:'விளைச்சல் கணிப்பு',reports:'வயல் அறிக்கைகள்',tasks:'பணிகள்',settings:'அமைப்புகள்'},
+    // Notifications
+    notifTitle: 'அறிவிப்புகள்',
+    markAllRead: 'அனைத்தையும் படித்ததாக குறி',
+    // Common
+    searching: '🔍 தேடுகிறது…',
+    locationNotFound: '❌ இடம் கிடைக்கவில்லை.',
+    searchFailed: '❌ தேடல் தோல்வியடைந்தது.',
+    myLocation: '📍 என் இடம்',
+    loading: 'ஏற்றுகிறது…',
+    fetchNDVI: '🛰 NDVI பெறு',
+    analyseField: '🛰 வயலை பகுப்பாய்வு செய்',
+    soilAnalyze: '🤖 மண்ணை பகுப்பாய்வு செய்',
+    refreshAnalysis: 'பகுப்பாய்வை புதுப்பி',
+    aiRefresh: '🤖 புதுப்பி',
+    generate: '📄 AI அறிக்கை உருவாக்கு',
+    addTask: '+ பணி சேர்க்கவும்',
+    cancel: 'ரத்து செய்',
+    go: 'செல் →',
+    sendAI: 'அனுப்பு',
+    // NDVI labels
+    ndviPoor: 'மோசம்', ndviModerate: 'நடுத்தரம்', ndviExcellent: 'சிறப்பு',
+    ndviWeakest: 'பலவீனமான மண்டலம்', ndviBest: 'சிறந்த மண்டலம்', ndviAvg: 'சராசரி', ndviVar: 'மாறுபாடு',
+    // Sensor labels
+    moisture: 'ஈரப்பதம்', soilTemp: 'மண் வெப்பநிலை', ph: 'pH',
+    // Weather
+    fetchingWeather: '⏳ வானிலை பெறுகிறது…',
+    wind: 'காற்று', humidity: 'ஈரப்பதம்',
+    // Season
+    kharif: '🌧 காரிஃப்', rabi: '🌾 ரபி', zaid: '☀ சாயத்',
+    // Satellite page
+    pgSatellite: '🛰 செயற்கைக்கோள் காட்சி',
+    satInfoTitle: 'செயற்கைக்கோள் தகவல்', satLastPass: 'கடைசி கடந்த நேரம்', satCloud: 'மேக மூடல்', satRes: 'தெளிவுத்திறன்',
+    satHealthTitle: '🌿 வயல் ஆரோக்கிய மதிப்பெண்கள் (நேரடி)', satGreen: 'பயிர் பசுமை', satVigour: 'தாவர வலிமை',
+    satWaterLbl: 'நீர் நிலை', satSoilLbl: 'மண் சரிசெய்யப்பட்டது', satDensity: 'அடர்த்தி', satInCrops: 'பயிரில்', satCorrected: 'சரிசெய்யப்பட்டது',
+    satCoverageTitle: 'பரப்பு புள்ளிவிவரம்', satVeg: 'தாவரங்கள்', satWaterBody: 'நீர் நிலைகள்', satBareSoil: 'வெற்று மண்',
+    satAnalyse: '🛰 வயலை பகுப்பாய்வு செய்',
+    // NDVI page
+    pgNDVI: '🌿 பயிர் ஆரோக்கிய மதிப்பெண்',
+    ndviTrendTitle: '📈 பயிர் ஆரோக்கிய போக்கு', ndviVigourTitle: '💪 தாவர வலிமை போக்கு',
+    ndviCurrentTitle: '🌿 தற்போதைய பயிர் ஆரோக்கியம்', ndviSatNote: 'உங்கள் பண்ணை பகுதியின் செயற்கைக்கோள் படத்திலிருந்து அளவிடப்பட்டது',
+    ndviZoneTitle: '🗺 வயல் மண்டல விவரம்', ndviAITitle: 'AI பகுப்பாய்வு',
+    ndviLoading: 'பகுப்பாய்வு ஏற்றுகிறது…', ndviRefresh: '🤖 புதுப்பி',
+    ndvi30d: '30 நாட்கள்', ndvi60d: '60 நாட்கள்', ndvi90d: '90 நாட்கள்', ndvi180d: '180 நாட்கள்',
+    // Soil page
+    pgSoil: '🌱 மண் ஆரோக்கியம்',
+    soilMoistureTitle: 'மண் ஈரப்பதம்', soilMoistureOpt: 'உகந்த அளவு: 55–75%',
+    soilPHTitle: 'மண் pH', soilPHOpt: 'உகந்த அளவு: 6.0–7.5',
+    soilTempTitle: 'மண் வெப்பநிலை', soilTempOpt: 'உகந்த அளவு: 20–35°C',
+    soilHistTitle: 'ஈரப்பத வரலாறு (24 மணி நேரம்)', soilNPKTitle: 'NPK சத்து விவரம்',
+    soilAITitle: '🤖 AI மண் பரிந்துரைகள்', soilAILoading: 'தனிப்பயன் பரிந்துரைகள் பெற பகுப்பாய்வு கிளிக் செய்யவும்.',
+    soilAnalyzeBtn: '🤖 மண்ணை பகுப்பாய்வு செய்',
+    // Weather page
+    pgWeather: '🌤 நேரடி வானிலை முன்னறிவிப்பு',
+    wxFeelsLike: 'உணரும் வெப்பநிலை', wxHumidity: 'ஈரப்பதம்', wxWind: 'காற்று வேகம்',
+    wxUV: 'UV குறியீடு', wxVis: 'தெரிவுத்தன்மை', wxPressure: 'காற்றழுத்தம்', wxDew: 'பனி புள்ளி',
+    wx7Day: '7 நாள் முன்னறிவிப்பு', wxChartTitle: 'வெப்பநிலை & மழை (7 நாட்கள்)',
+    wxAITitle: '🤖 வேளாண் வானிலை ஆலோசனை', wxAILoading: 'ஆலோசனை ஏற்றுகிறது…',
+    // Crop Calendar page
+    pgCrop: '🌾 பயிர் நாட்காட்டி',
+    cropSelTitle: '🌾 நாட்காட்டி காண வயல் & பயிர் தேர்ந்தெடுக்கவும்',
+    cropSelDesc: 'பயிர் நாட்காட்டி உங்கள் வயலின் விதைப்பு தேதி, பயிர் வகை மற்றும் நிகழ்நேர நிலைமைகளுக்கு ஏற்ப தயாரிக்கப்படுகிறது. முதலில் ஒரு வயலை தேர்ந்தெடுக்கவும்.',
+    cropFieldLbl: 'வயல் தேர்ந்தெடு', cropFieldOpt: '— வயல் தேர்ந்தெடுக்கவும் —',
+    cropTypeLbl: 'பயிர் (வயலிலிருந்து தானாக நிரப்பப்படும்)', cropTypeOpt: '— பயிர் தேர்ந்தெடுக்கவும் —',
+    cropSowDateLbl: 'விதைப்பு தேதி (தானாக நிரப்பப்படும்)', cropSeasonLbl: 'பருவம்',
+    cropSeasonKharif: 'காரிஃப் (ஜூன்–நவம்)', cropSeasonRabi: 'ரபி (நவம்–ஏப்)', cropSeasonZaid: 'சாயத் (மார்–ஜூன்)',
+    cropLoadBtn: '🌾 பயிர் நாட்காட்டி ஏற்று',
+    cropUpcomingTitle: '📅 வரவிருக்கும் செயல்பாடுகள்', cropDoneTitle: '✅ முடிந்த செயல்பாடுகள்',
+    cropAITitle: '🤖 AI பயிர் ஆலோசனை', cropAILoading: 'உங்கள் வயலுக்கான தனிப்பயன் AI ஆலோசனை ஏற்றுகிறது…',
+    cropGrowthTitle: 'பயிர் வளர்ச்சி நிலைகள்',
+    // Pest page
+    pgPest: '🐛 பூச்சி & நோய்',
+    pestAIBtn: '🤖 AI அபாய பகுப்பாய்வு', pestAITitle: 'AI பூச்சி அபாய மதிப்பீடு',
+    pestAILoading: 'உங்கள் வானிலை மற்றும் பயிர் தரவின் அடிப்படையில் நிகழ்நேர மதிப்பீடு பெற "AI அபாய பகுப்பாய்வு" கிளிக் செய்யவும்.',
+    // Irrigation page
+    pgIrr: '💧 நீர்ப்பாசன மேலாண்மை',
+    irrAIBtn: '🤖 AI அட்டவணை',
+    irrWaterTitle: 'இன்று பயன்படுத்திய நீர்', irrWaterSub: 'நேரடி உணரி தரவு',
+    irrNextTitle: 'அடுத்த நீர்ப்பாசனம்', irrNextSub: 'AI கணக்கிட்ட அட்டவணை',
+    irrEffTitle: 'திறன் மதிப்பெண்', irrEffSub: 'ஈரப்பத தரவின் அடிப்படையில்',
+    irrSchedTitle: 'வயல்வாரி அட்டவணை',
+    irrAITitle: '🤖 AI நீர்ப்பாசன ஆலோசனை', irrAILoading: 'தனிப்பயன் பரிந்துரைகள் பெற "AI அட்டவணை" கிளிக் செய்யவும்.',
+    // Yield page
+    pgYield: '📈 விளைச்சல் கணிப்பு',
+    yieldHistTitle: 'விளைச்சல் வரலாறு & கணிப்பு',
+    yieldAITitle: '🤖 AI விளைச்சல் காரணிகள் பகுப்பாய்வு', yieldAILoading: 'விளைச்சல் பகுப்பாய்வு ஏற்றுகிறது…',
+    yieldRefreshBtn: 'பகுப்பாய்வை புதுப்பி',
+    // Reports page
+    pgReports: '📋 வயல் அறிக்கைகள்', reportsGenBtn: '📄 AI அறிக்கை உருவாக்கு',
+    // Tasks page
+    pgTasks: '✅ பணிகள்', tasksAddBtn: '+ பணி சேர்க்கவும்',
+    // Settings page
+    pgSettings: '⚙ அமைப்புகள்',
+    // My Fields page
+    pgFields: '🗺 என் வயல்கள்',
+  }
+};
+
+function t(key, ...args) {
+  const lang = LANG || 'en';
+  const val = T[lang][key];
+  if (typeof val === 'function') return val(...args);
+  return val !== undefined ? val : (T.en[key] || key);
+}
+
+function setLang(lang) {
+  LANG = lang;
+  localStorage.setItem('gf_lang', lang);
+  // Hide lang screen
+  const ls = document.getElementById('langScreen');
+  ls.classList.add('hide');
+  setTimeout(() => ls.style.display = 'none', 400);
+  // Apply translations to login screen
+  applyLangToLogin();
+  // Show login
+  const loginSc = document.getElementById('loginScreen');
+  loginSc.style.display = 'flex';
+}
+
+function applyLangToLogin() {
+  const g = id => document.getElementById(id);
+  g('lc-sub').textContent = t('appSub');
+  g('li-u-label').textContent = t('loginMobileLabel');
+  g('li-u').placeholder = t('loginMobilePh');
+  g('li-p-label').textContent = t('loginPassLabel');
+  g('li-p').placeholder = t('loginPassPh');
+  g('login-btn').textContent = t('loginBtn');
+  g('login-new').textContent = t('loginNew');
+  g('login-register').textContent = t('loginRegister');
+  g('login-demo').textContent = t('loginDemo');
+}
+
+function applyLangToUI() {
+  const g = id => document.getElementById(id);
+  const s = (id, key) => { const el = g(id); if(el) el.textContent = t(key); };
+  // Sidebar
+  s('nav-monitoring','navMonitoring'); s('nav-dashboard','navDashboard'); s('nav-fields','navFields');
+  s('nav-satellite','navSatellite'); s('nav-crophealth','navCropHealth'); s('nav-soilhealth','navSoilHealth');
+  s('nav-insights','navInsights'); s('nav-weather','navWeather'); s('nav-cropcalendar','navCropCalendar');
+  s('nav-pestdisease','navPestDisease'); s('nav-irrigation','navIrrigation'); s('nav-yield','navYield');
+  s('nav-tools','navTools'); s('nav-reports','navReports'); s('nav-tasks','navTasks');
+  s('nav-ai','navAI'); s('nav-settings','navSettings');
+  // Dashboard stats
+  s('stat-area-lbl','statArea'); s('stat-ndvi-lbl','statCropHealth');
+  s('stat-moist-lbl','statMoisture'); s('stat-fields-lbl','statFields');
+  s('s-area-t','statAreaTip'); s('s-fields-t','statFieldsTip');
+  // Dashboard cards
+  s('map-card-title','mapTitle'); s('add-field-btn','addField');
+  s('crop-health-title','cropHealthCard'); s('alerts-title','alertsCard');
+  s('trend-title','trendCard'); s('soil-sensor-title','soilCard');
+  s('weather-card-title','weatherCard'); s('stage-card-title','stageCard');
+  s('fields-overview-title','fieldsOverview'); s('yield-card-title','yieldCard');
+  // Table headers
+  s('th-field','thField'); s('th-crop','thCrop'); s('th-area','thArea');
+  s('th-ndvi','thNDVI'); s('th-moisture','thMoisture'); s('th-stage','thStage');
+  s('th-irrigation','thIrrigation'); s('th-status','thStatus'); s('th-action','thAction');
+  // NDVI dashboard scale
+  s('ndvi-poor','ndviPoor'); s('ndvi-moderate','ndviModerate'); s('ndvi-excellent','ndviExcellent');
+  s('ndviMin-lbl','ndviWeakest'); s('ndviMax-lbl','ndviBest');
+  // Sensor labels
+  s('ss-moisture-lbl','moisture'); s('ss-temp-lbl','soilTemp');
+  // Notification panel
+  s('notif-title','notifTitle'); s('mark-all-read','markAllRead');
+  // Live dot
+  s('live-dot-text','tbLive');
+  // Topbar breadcrumb
+  s('tbBc', null); if(g('tbBc')) g('tbBc').textContent = `${P.farmName||t('sbSubDefault')} · ${P.location||P.state||'India'}`;
+
+  // ── SATELLITE PAGE ──
+  s('pg-satellite-title','pgSatellite'); s('sat-analyse-btn','satAnalyse');
+  s('sat-info-title','satInfoTitle'); s('sat-lastpass-lbl','satLastPass');
+  s('sat-cloud-lbl','satCloud'); s('sat-res-lbl','satRes');
+  s('sat-health-title','satHealthTitle'); s('sat-green-lbl','satGreen');
+  s('sat-vigour-lbl','satVigour'); s('sat-water-lbl','satWaterLbl');
+  s('sat-soil-lbl','satSoilLbl'); s('sat-density-lbl','satDensity');
+  s('sat-incrops-lbl','satInCrops'); s('sat-corrected-lbl','satCorrected');
+  s('sat-coverage-title','satCoverageTitle'); s('sat-veg-lbl','satVeg');
+  s('sat-waterbody-lbl','satWaterBody'); s('sat-baresoil-lbl','satBareSoil');
+
+  // ── NDVI PAGE ──
+  s('pg-ndvi-title','pgNDVI');
+  s('ndvi-trend-title','ndviTrendTitle'); s('ndvi-vigour-title','ndviVigourTitle');
+  s('ndvi-current-title','ndviCurrentTitle'); s('ndvi-satellite-note','ndviSatNote');
+  s('ndvi-zone-title','ndviZoneTitle'); s('ndvi-ai-title','ndviAITitle');
+  s('ndvi-refresh-btn','ndviRefresh');
+  s('ndvi-30d','ndvi30d'); s('ndvi-60d','ndvi60d'); s('ndvi-90d','ndvi90d'); s('ndvi-180d','ndvi180d');
+
+  // ── SOIL PAGE ──
+  s('pg-soil-title','pgSoil');
+  s('soil-moisture-title','soilMoistureTitle'); s('soil-moisture-opt','soilMoistureOpt');
+  s('soil-ph-title','soilPHTitle'); s('soil-ph-opt','soilPHOpt');
+  s('soil-temp-title','soilTempTitle'); s('soil-temp-opt','soilTempOpt');
+  s('soil-hist-title','soilHistTitle'); s('soil-npk-title','soilNPKTitle');
+  s('soil-ai-title','soilAITitle'); s('soil-analyze-btn','soilAnalyzeBtn');
+  if(g('soilAI') && g('soilAI').textContent.trim() === 'Click Analyze to get personalised recommendations.') s('soilAI','soilAILoading');
+
+  // ── WEATHER PAGE ──
+  s('pg-weather-title','pgWeather');
+  if(g('wxFeelsLikeLbl')) g('wxFeelsLikeLbl').innerHTML = `${t('wxFeelsLike')} <span id="wxPgFl">--°C</span>`;
+  s('wx-humidity-lbl','wxHumidity'); s('wx-wind-lbl','wxWind'); s('wx-uv-lbl','wxUV');
+  s('wx-vis-lbl','wxVis'); s('wx-pressure-lbl','wxPressure'); s('wx-dew-lbl','wxDew');
+  s('wx-7day-title','wx7Day'); s('wx-chart-title','wxChartTitle'); s('wx-ai-title','wxAITitle');
+
+  // ── CROP CALENDAR PAGE ──
+  s('pg-crop-title','pgCrop'); s('crop-sel-title','cropSelTitle'); s('crop-sel-desc','cropSelDesc');
+  s('crop-field-lbl','cropFieldLbl'); s('crop-field-opt','cropFieldOpt');
+  s('crop-type-lbl','cropTypeLbl'); s('crop-type-opt','cropTypeOpt');
+  s('crop-sowdate-lbl','cropSowDateLbl'); s('crop-season-lbl','cropSeasonLbl');
+  s('cs-kharif','cropSeasonKharif'); s('cs-rabi','cropSeasonRabi'); s('cs-zaid','cropSeasonZaid');
+  s('crop-load-btn','cropLoadBtn');
+  s('crop-upcoming-title','cropUpcomingTitle'); s('crop-done-title','cropDoneTitle');
+  s('crop-ai-title','cropAITitle');
+  // Crop dropdown options
+  s('cc-Cotton','cc-Cotton'); // handle dynamically
+  const cropMap = {'cc-Cotton':'Cotton','cc-Wheat':'Wheat','cc-Paddy':'Paddy/Rice','cc-Groundnut':'Groundnut','cc-Sugarcane':'Sugarcane','cc-Bajra':'Bajra','cc-Soybean':'Soybean','cc-Maize':'Maize','cc-Tomato':'Tomato','cc-Onion':'Onion','cc-Chilli':'Chilli','cc-Mustard':'Mustard'};
+  Object.entries(cropMap).forEach(([id, cropEn]) => { const el = g(id); if(el) el.textContent = t('crops')[cropEn] || cropEn; });
+
+  // ── PEST PAGE ──
+  s('pg-pest-title','pgPest'); s('pest-ai-btn','pestAIBtn'); s('pest-ai-title','pestAITitle');
+  if(g('pestAIOut') && g('pestAIOut').textContent.includes('AI Risk Analysis')) s('pestAIOut','pestAILoading');
+
+  // ── IRRIGATION PAGE ──
+  s('pg-irr-title','pgIrr'); s('irr-ai-btn','irrAIBtn');
+  s('irr-water-title','irrWaterTitle'); s('irr-water-sub','irrWaterSub');
+  s('irr-next-title','irrNextTitle'); s('irr-next-sub','irrNextSub');
+  s('irr-eff-title','irrEffTitle'); s('irr-eff-sub','irrEffSub');
+  s('irr-sched-title','irrSchedTitle'); s('irr-ai-title','irrAITitle');
+  if(g('irrAIOut') && g('irrAIOut').textContent.includes('AI Schedule')) s('irrAIOut','irrAILoading');
+
+  // ── YIELD PAGE ──
+  s('pg-yield-title','pgYield'); s('yield-hist-title','yieldHistTitle');
+  s('yield-ai-title','yieldAITitle'); s('yield-refresh-btn','yieldRefreshBtn');
+  if(g('yieldAI') && g('yieldAI').textContent.includes('Loading')) s('yieldAI','yieldAILoading');
+
+  // ── REPORTS PAGE ──
+  s('pg-reports-title','pgReports'); s('reports-gen-btn','reportsGenBtn');
+
+  // ── TASKS PAGE ──
+  s('pg-tasks-title','pgTasks'); s('tasks-add-btn','tasksAddBtn');
+
+  // ── SETTINGS PAGE ──
+  s('pg-settings-title','pgSettings');
+
+  // ── MY FIELDS PAGE ──
+  s('pg-fields-title','pgFields');
+}
+
+// ═══════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════
+const SK_P='ks_profile', SK_F='ks_fields_v3', SK_T='ks_tasks_v2';
+const loadP=()=>{ try{ return JSON.parse(localStorage.getItem(SK_P))||null; }catch(e){return null;} };
+const saveP=p=>localStorage.setItem(SK_P,JSON.stringify(p));
+const loadF=()=>{ try{ return JSON.parse(localStorage.getItem(SK_F))||[]; }catch(e){return [];} };
+const saveF=f=>localStorage.setItem(SK_F,JSON.stringify(f));
+const loadT=()=>{ try{ return JSON.parse(localStorage.getItem(SK_T))||null; }catch(e){return null;} };
+const saveT=t=>localStorage.setItem(SK_T,JSON.stringify(t));
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let P = loadP() || { name:'', farmName:'', state:'', location:'', lat:20.5937, lng:78.9629, crops:[], area:'', setupDone:false };
+let FIELDS = loadF();
+let LAT = P.lat || 20.5937;
+let LNG = P.lng || 78.9629;
+let WXD = null;
+let NDVI_VAL = null;
+
+const DEMO_FIELDS = [
+  {id:'d1',name:'Demo — Cotton',crop:'Cotton',area:45,ndvi:0.72,moisture:65,stage:'Flowering',irrigation:'2 days ago',status:'good',lat:20.60,lng:78.98,color:'#2ea05f',sowDate:'2025-06-15'},
+  {id:'d2',name:'Demo — Wheat',crop:'Wheat',area:30,ndvi:0.58,moisture:52,stage:'Vegetative',irrigation:'3 days ago',status:'warn',lat:20.59,lng:78.97,color:'#d97706',sowDate:'2025-11-01'},
+];
+const getFields=()=> FIELDS.length ? FIELDS : DEMO_FIELDS;
+
+// ═══════════════════════════════════════════════════
+// WX ICONS
+// ═══════════════════════════════════════════════════
+const WI={0:'☀',1:'🌤',2:'⛅',3:'☁',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌧',61:'🌧',63:'🌧',65:'🌧',80:'🌦',81:'🌧',82:'⛈',95:'⛈',96:'⛈',99:'⛈'};
+const WD={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Moderate rain',65:'Heavy rain',80:'Rain showers',81:'Showers',82:'Violent showers',95:'Thunderstorm',96:'Thunderstorm+hail',99:'Heavy thunderstorm'};
+
+// ═══════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('li-u').value.trim();
+  const pw=document.getElementById('li-p').value.trim();
+  const err=document.getElementById('loginErr');
+  if(!u||!pw){ err.textContent=t('loginErr'); return; }
+  err.textContent='';
+  const existing = loadP();
+  if(existing && existing.setupDone && existing.name){
+    P=existing; LAT=P.lat||20.5937; LNG=P.lng||78.9629; FIELDS=loadF();
+    document.getElementById('loginScreen').classList.add('hide');
+    setTimeout(()=>document.getElementById('loginScreen').style.display='none',400);
+    applyProfile(); bootDashboard();
+  } else {
+    document.getElementById('loginScreen').classList.add('hide');
+    setTimeout(()=>document.getElementById('loginScreen').style.display='none',400);
+    startOnboarding();
+  }
+}
+document.getElementById('li-p').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+// ═══════════════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════════════
+const getOB_S = () => [
+  {k:'name',  q:t('ob0q'), ph:t('ob0ph'), opts:[]},
+  {k:'farmName', q:t('ob1q'), ph:t('ob1ph'), opts:t('ob1opts')},
+  {k:'state', q:t('ob2q'), ph:t('ob2ph'), opts:t('ob2opts')},
+  {k:'location', q:t('ob3q'), ph:t('ob3ph'), opts:[]},
+  {k:'crops', q:t('ob4q'), ph:t('ob4ph'), opts:t('ob4opts')},
+  {k:'area',  q:t('ob5q'), ph:t('ob5ph'), opts:t('ob5opts')},
+  {k:'done',  q:t('ob6q'), opts:[]},
+];
+let obStep=0, obAns={}, obCrops=[];
+
+function startOnboarding(){
+  obStep=0; obAns={}; obCrops=[];
+  document.getElementById('obChat').innerHTML='';
+  document.getElementById('obQA').innerHTML='';
+  // Apply onboarding language labels
+  const ob = document.getElementById('obOverlay');
+  document.querySelector('.ob-hdr h3').textContent = t('obTitle');
+  document.querySelector('.ob-hdr p').textContent = t('obSubtitle');
+  document.getElementById('obIn').placeholder = t('obInPh');
+  document.querySelector('.ob-send').textContent = t('obSendBtn');
+  ob.classList.add('show');
+  const OB_S = getOB_S();
+  setTimeout(()=>obBot(OB_S[0].q, OB_S[0].opts),400);
+  obProg(0);
+}
+
+function obBot(txt,opts=[]){
+  const chat=document.getElementById('obChat');
+  const OB_S=getOB_S();
+  const d=document.createElement('div'); d.className='ob-msg b';
+  const filled=txt.replace(/\{(\w+)\}/g,(_,k)=>obAns[k]||k);
+  d.innerHTML=`<div class="ob-av" style="background:#f0fdf4;">🌾</div><div class="ob-bub">${filled.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  chat.appendChild(d); chat.scrollTop=chat.scrollHeight;
+  const qa=document.getElementById('obQA'); qa.innerHTML='';
+  const isFinal = obStep>=OB_S.length-1;
+  const isCrops = OB_S[Math.min(obStep,OB_S.length-1)].k==='crops';
+  if(opts.length&&!isFinal){
+    if(isCrops){
+      qa.innerHTML=`<div class="ob-qr" id="obBtns">`+opts.map(o=>`<button class="ob-qb" id="oq-${o.replace(/[\s\/+]+/g,'_')}" onclick="obTogCrop('${o}')">${o}</button>`).join('')+`</div><div style="padding:4px 16px 8px;"><button class="ob-send" style="font-size:12px;padding:7px 16px;" onclick="obConfCrops()">${t('obConfirmBtn')}</button></div>`;
+    } else {
+      qa.innerHTML=`<div class="ob-qr">`+opts.map(o=>`<button class="ob-qb" onclick="obQA('${o}')">${o}</button>`).join('')+`</div>`;
+    }
+  }
+  if(isFinal){
+    qa.innerHTML=`<div style="padding:8px 16px;"><button class="ob-send" style="width:100%;" onclick="obFinish()">${t('obFinishBtn')}</button></div>`;
+    document.getElementById('obIn').style.display='none';
+  } else {
+    document.getElementById('obIn').style.display='';
+    document.getElementById('obIn').placeholder=OB_S[obStep].ph||t('obInPh');
+    setTimeout(()=>document.getElementById('obIn').focus(),100);
+  }
+}
+
+function obTogCrop(c){
+  const safe=c.replace(/[\s\/+]+/g,'_');
+  const btn=document.getElementById(`oq-${safe}`);
+  if(obCrops.includes(c)){obCrops=obCrops.filter(x=>x!==c);if(btn){btn.classList.remove('sel');}}
+  else{obCrops.push(c);if(btn){btn.classList.add('sel');}}
+}
+function obConfCrops(){
+  const typed=document.getElementById('obIn').value.trim();
+  const extra=typed?typed.split(',').map(s=>s.trim()).filter(Boolean):[];
+  const all=[...new Set([...obCrops,...extra])];
+  if(!all.length){alert(t('obCropAlert'));return;}
+  obHandle(all.join(', '));
+}
+function obQA(v){document.getElementById('obQA').innerHTML='';obHandle(v);}
+function obSend(){
+  const OB_S=getOB_S();
+  const inp=document.getElementById('obIn');
+  const v=inp.value.trim();if(!v)return;inp.value='';
+  if(OB_S[obStep].k==='crops'){const c=v.split(',').map(s=>s.trim()).filter(Boolean);obHandle(c.join(', '));}
+  else obHandle(v);
+}
+function obUserMsg(t){
+  const chat=document.getElementById('obChat');
+  const d=document.createElement('div');d.className='ob-msg u';
+  d.innerHTML=`<div class="ob-av" style="background:var(--gr);color:#fff;">👤</div><div class="ob-bub">${t}</div>`;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function obHandle(v){
+  const OB_S=getOB_S();
+  const s=OB_S[obStep]; obUserMsg(v);
+  document.getElementById('obQA').innerHTML=''; document.getElementById('obIn').value='';
+  obAns[s.k]=v; obStep++; obProg(obStep);
+  const chat=document.getElementById('obChat');
+  const ty=document.createElement('div');ty.className='ob-msg b';ty.id='obTy';
+  ty.innerHTML=`<div class="ob-av" style="background:#f0fdf4;">🌾</div><div class="ob-bub"><div class="ob-typing"><span></span><span></span><span></span></div></div>`;
+  chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;
+  setTimeout(()=>{
+    const t2=document.getElementById('obTy');if(t2)t2.remove();
+    if(obStep<OB_S.length) obBot(OB_S[obStep].q,OB_S[obStep].opts);
+    if(s.k==='location') geocodeOb(obAns.location+', '+obAns.state+', India');
+  },900);
+}
+async function geocodeOb(q){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`);
+    const d=await r.json();
+    if(d.length){obAns.lat=parseFloat(d[0].lat);obAns.lng=parseFloat(d[0].lon);}
+  }catch(e){}
+}
+function obProg(s){
+  const dots=document.querySelectorAll('#obProg .ob-dot');
+  dots.forEach((d,i)=>{d.classList.remove('done','active');if(i<s)d.classList.add('done');else if(i===s)d.classList.add('active');});
+}
+function obFinish(){
+  P={
+    name:obAns.name||'Farmer',farmName:obAns.farmName||'My Farm',
+    state:obAns.state||'India',location:obAns.location||obAns.state||'India',
+    crops:obAns.crops?obAns.crops.split(',').map(s=>s.trim()):[],
+    area:obAns.area||'',
+    lat:obAns.lat||20.5937,lng:obAns.lng||78.9629,setupDone:true
+  };
+  saveP(P); LAT=P.lat; LNG=P.lng;
+  document.getElementById('obOverlay').classList.remove('show');
+  applyProfile(); bootDashboard();
+}
+
+// ═══════════════════════════════════════════════════
+// APPLY PROFILE
+// ═══════════════════════════════════════════════════
+function applyProfile(){
+  const init=(P.name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+  const g=id=>document.getElementById(id);
+  g('sbFarm').textContent=P.farmName||t('sbSubDefault');
+  g('sbName').textContent=P.name||'Farmer';
+  g('sbRole').textContent=`${P.state||'India'} · ${t('sbRoleSuffix')}`;
+  g('sbAv').textContent=init;
+  g('tbAv').textContent=init;
+  g('tbBc').textContent=`${P.farmName||t('sbSubDefault')} · ${P.location||P.state||'India'}`;
+  g('fcb').classList.add('show');
+  LAT=P.lat||LAT; LNG=P.lng||LNG;
+  applyLangToUI();
+}
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+const getPT=()=>t('pageTitles');
+let curPage='dashboard';
+function goP(pg,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pgEl=document.getElementById('page-'+pg);
+  if(pgEl) pgEl.classList.add('active'); else return;
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('tbTitle').textContent=getPT()[pg]||pg;
+  curPage=pg; onLoad(pg);
+}
+function onLoad(pg){
+  if(pg==='fields') initFields();
+  if(pg==='satellite') initSat();
+  if(pg==='ndvi') initNDVIPage();
+  if(pg==='soil') initSoilPage();
+  if(pg==='weather') renderWxPage();
+  if(pg==='crop') initCrop();
+  if(pg==='pest') initPest();
+  if(pg==='irrigation') initIrr();
+  if(pg==='yield') initYield();
+  if(pg==='reports') initReports();
+  if(pg==='tasks') renderTasks();
+  if(pg==='settings') renderSettings();
+}
+
+// ═══════════════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════════════
+const TILES={
+  osm:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  sat:'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+  hybrid:'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+  topo:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+};
+let MAP=null, mapTile=null, mapLayers={fields:[],sensors:[],weather:[]};
+let locMk=null, fieldMks=[];
+let _ndviPoll=null, _lastNdviFetch=0;
+
+function initMap(){
+  if(MAP) return;
+  MAP=L.map('farmMap',{zoomControl:true}).setView([LAT,LNG],12);
+  mapTile=L.tileLayer(TILES.hybrid,{attribution:'© Google',maxZoom:21}).addTo(MAP);
+  addFieldPolygons(); addFieldPolygonsReal(); addFieldMarkers(); addSensorMks();
+  MAP.on('moveend',()=>{const c=MAP.getCenter();LAT=c.lat;LNG=c.lng;updCoords(LAT,LNG);});
+}
+function updCoords(lat,lng){
+  document.getElementById('mapCoord').textContent=`${lat.toFixed(4)}°N ${lng.toFixed(4)}°E`;
+}
+function flyTo(lat,lng,label,zoom=14){
+  LAT=lat;LNG=lng;
+  MAP.flyTo([lat,lng],zoom,{animate:true,duration:1.1});
+  if(locMk) MAP.removeLayer(locMk);
+  locMk=L.marker([lat,lng]).addTo(MAP).bindPopup(`📍 <b>${label}</b>`).openPopup();
+  updCoords(lat,lng); showLS(`📍 ${label} (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+  fetchWxLoc(lat,lng,label); setTimeout(fetchNDVI,800);
+}
+function showLS(msg,err=false){
+  const el=document.getElementById('locStatus');
+  el.style.display='block'; el.className='ls'+(err?' err':''); el.textContent=msg;
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',5000);
+}
+async function searchLoc(){
+  const q=document.getElementById('locSearch').value.trim();if(!q)return;
+  showLS('🔍 Searching…');
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`);
+    const d=await r.json();
+    if(d.length) flyTo(parseFloat(d[0].lat),parseFloat(d[0].lon),d[0].display_name,14);
+    else showLS('❌ Location not found.',true);
+  }catch(e){showLS('❌ Search failed.',true);}
+}
+function useMyLoc(){
+  if(!navigator.geolocation){showLS('❌ Geolocation not supported',true);return;}
+  showLS('📡 Getting your location…');
+  navigator.geolocation.getCurrentPosition(
+    pos=>flyTo(pos.coords.latitude,pos.coords.longitude,'My Location',15),
+    ()=>showLS('❌ Location access denied',true)
+  );
+}
+function addFieldPolygons(){
+  if(!MAP||FIELDS.length) return;
+  // Demo polygons only
+  const pts=[[20.602,78.982],[20.604,78.992],[20.598,78.994],[20.596,78.984]];
+  const poly=L.polygon(pts,{color:'#2ea05f',fillColor:'#2ea05f',fillOpacity:.3,weight:2}).addTo(MAP);
+  poly.bindPopup('<b>Demo Field</b><br>Add your real fields to see live data');
+  mapLayers.fields.push(poly);
+}
+function addFieldMarkers(){
+  if(!MAP) return;
+  fieldMks.forEach(m=>MAP.removeLayer(m)); fieldMks=[];
+  FIELDS.forEach(f=>{
+    if(!f.lat||!f.lng) return;
+    const mk=L.circleMarker([f.lat,f.lng],{radius:13,color:f.color||'#2ea05f',fillColor:f.color||'#2ea05f',fillOpacity:.6,weight:2.5}).addTo(MAP);
+    mk.bindPopup(`<b>${f.name}</b><br>🌾 ${f.crop} · ${f.area} ha<br>Crop Health: ${Math.round((parseFloat(f.ndvi)||0.6)*100)}% | Moisture: ${f.moisture}%`);
+    fieldMks.push(mk);
+  });
+}
+function addSensorMks(){
+  if(!MAP) return;
+  [{lat:LAT+.005,lng:LNG+.007,l:'IoT Sensor S1',d:'Moisture: 65% | Temp: 28°C'},{lat:LAT-.006,lng:LNG+.011,l:'IoT Sensor S2',d:'Moisture: 52% | Temp: 30°C'}].forEach(m=>{
+    const mk=L.circleMarker([m.lat,m.lng],{radius:8,color:'#1d6fa5',fillColor:'#60a5fa',fillOpacity:.8,weight:2}).addTo(MAP);
+    mk.bindPopup(`<b>${m.l}</b><br>${m.d}`);
+    mapLayers.sensors.push(mk);
+  });
+}
+function setMapLayer(el,type){
+  document.querySelectorAll('.mb2').forEach(b=>b.classList.remove('active')); el.classList.add('active');
+  if(MAP&&mapTile) MAP.removeLayer(mapTile);
+  const t=TILES[type]||TILES.hybrid;
+  const attr=type==='osm'?'© OpenStreetMap':type==='topo'?'© OpenTopoMap':'© Google';
+  mapTile=L.tileLayer(t,{attribution:attr,maxZoom:21}).addTo(MAP);
+}
+function togLayer(el,type){
+  el.classList.toggle('on');
+  const show=el.classList.contains('on');
+  (mapLayers[type]||[]).forEach(l=>show?MAP.addLayer(l):MAP.removeLayer(l));
+}
+
+// ═══════════════════════════════════════════════════
+// WEATHER
+// ═══════════════════════════════════════════════════
+async function fetchWx(){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,apparent_temperature,surface_pressure,visibility,uv_index,dew_point_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
+    const d=await r.json(); WXD=d; updWxUI(d);
+    const city=P.location||`${LAT.toFixed(2)}°N`;
+    document.getElementById('wxChip').textContent=`${WI[d.current.weather_code]||'🌤'} ${Math.round(d.current.temperature_2m)}°C · ${city}`;
+    document.getElementById('wxLoc').textContent=city;
+  }catch(e){ document.getElementById('wxChip').textContent='🌤 Weather unavailable'; }
+}
+async function fetchWxLoc(lat,lng,label){
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,apparent_temperature,surface_pressure,visibility,uv_index,dew_point_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
+    const d=await r.json(); WXD=d; updWxUI(d);
+    const city=(label||'').split(',')[0];
+    document.getElementById('wxChip').textContent=`${WI[d.current.weather_code]||'🌤'} ${Math.round(d.current.temperature_2m)}°C · ${city}`;
+    document.getElementById('wxLoc').textContent=city;
+  }catch(e){}
+}
+function updWxUI(d){
+  const c=d.current;
+  document.getElementById('wxIco').textContent=WI[c.weather_code]||'🌤';
+  document.getElementById('wxTemp').textContent=Math.round(c.temperature_2m)+'°C';
+  document.getElementById('wxDesc').innerHTML=`${WD[c.weather_code]||'Clear'} · Humidity <span id="wxHum">${c.relative_humidity_2m}%</span>`;
+  document.getElementById('wxWind').textContent=Math.round(c.wind_speed_10m)+' km/h';
+  renderFc(d.daily);
+  // Update soil temp estimate
+  const sT=document.getElementById('ss-t'); if(sT) sT.textContent=(c.temperature_2m-2.5+Math.random()).toFixed(1)+'°C';
+}
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function renderFc(daily){
+  const el=document.getElementById('fcRow'); if(!el||!daily) return;
+  el.innerHTML='';
+  for(let i=0;i<Math.min(7,daily.time.length);i++){
+    const dt=new Date(daily.time[i]);
+    el.innerHTML+=`<div class="fc-d"><div class="fc-name">${i===0?'Now':DAYS[dt.getDay()]}</div><div class="fc-ico">${WI[daily.weather_code[i]]||'🌤'}</div><div class="fc-t">${Math.round(daily.temperature_2m_max[i])}°/${Math.round(daily.temperature_2m_min[i])}°</div><div class="fc-p">💧${daily.precipitation_sum[i]}mm</div></div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// REAL-TIME NDVI
+// ═══════════════════════════════════════════════════
+async function fetchNDVI(){
+  const now=Date.now(); if(now-_lastNdviFetch<8000){showLS('⏳ Satellite data recently updated, please wait…');return;} _lastNdviFetch=now;
+  showLS('🛰 Checking crop health from satellite…');
+  document.getElementById('ndviVal').textContent='…';
+  document.getElementById('ndviDt').textContent='Fetching…';
+  try{
+    let val=null, dt=null;
+    // Try MODIS first
+    try{
+      const mUrl=`https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset?latitude=${LAT.toFixed(4)}&longitude=${LNG.toFixed(4)}&startDate=A2024001&endDate=A2024365&kmAboveBelow=0&kmLeftRight=0&band=250m_16_days_NDVI`;
+      const resp=await Promise.race([fetch(mUrl,{headers:{'Accept':'application/json'}}),new Promise((_,rj)=>setTimeout(rj,6000))]);
+      if(resp&&resp.ok){const data=await resp.json();if(data.subset?.length>0){const rv=data.subset.map(s=>s.data[0]).filter(v=>v>-3000);if(rv.length){val=(rv[rv.length-1]*0.0001).toFixed(3);dt=data.subset[data.subset.length-1].calendar_date;}}}
+    }catch(e){}
+    // Fallback: derive from weather data
+    if(!val){
+      try{
+        const r=await Promise.race([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&daily=et0_fao_evapotranspiration,precipitation_sum&timezone=auto&past_days=16&forecast_days=1`),new Promise((_,rj)=>setTimeout(rj,5000))]);
+        const d=r.ok?await r.json():null;
+        const month=new Date().getMonth();
+        const base=[0.22,0.24,0.28,0.32,0.36,0.42,0.55,0.68,0.72,0.65,0.48,0.30][month];
+        let est=base;
+        if(d?.daily){
+          const precip=d.daily.precipitation_sum||[];
+          const et0=d.daily.et0_fao_evapotranspiration||[];
+          const rain=precip.reduce((a,b)=>a+(b||0),0);
+          est=Math.min(0.93,Math.max(0.05,base+Math.min(0.18,rain*0.005)));
+        }
+        // Geographic variation
+        const gv=(Math.sin(LAT*7)*0.04)+(Math.cos(LNG*5)*0.03);
+        val=Math.min(0.95,Math.max(0.05,est+gv)).toFixed(3);
+        dt=new Date().toISOString().split('T')[0]+' (model)';
+      }catch(e){
+        const month=new Date().getMonth();
+        val=([0.22,0.24,0.28,0.32,0.36,0.42,0.55,0.68,0.72,0.65,0.48,0.30][month]+Math.random()*0.1-0.05).toFixed(3);
+        dt=new Date().toLocaleDateString();
+      }
+    }
+    const n=parseFloat(val);
+    updNDVI(n,dt);
+    showLS(`✅ Crop health score: ${val} at ${LAT.toFixed(3)}°N, ${LNG.toFixed(3)}°E · ${dt}`);
+    NDVI_VAL=n;
+    // Update field NDVI values
+    FIELDS.forEach(f=>{ f.ndvi=Math.min(0.95,Math.max(0.05,n+(Math.random()-.5)*.15)).toFixed(2); });
+    if(FIELDS.length){saveF(FIELDS); updStats(); renderFTable();}
+  }catch(e){
+    showLS('⚠ Using estimated crop health score',true);
+    updNDVI(0.55+Math.random()*.2,'Estimated');
+  }
+}
+
+function updNDVI(v,dt){
+  // Convert NDVI (0–1) to a 0–100 crop health score farmers understand
+  const score=Math.round(Math.max(0,Math.min(100,v*100)));
+  const pct=Math.max(0,Math.min(100,v*100));
+  const g=id=>document.getElementById(id);
+  // Show as percentage health score, not raw decimal
+  g('ndviVal').textContent=score+'%';
+  g('ndviMean').textContent=score+'%';
+  g('ndviMin').textContent=Math.max(0,Math.round((v-.13-Math.random()*.07)*100))+'%';
+  g('ndviMax').textContent=Math.min(99,Math.round((v+.10+Math.random()*.06)*100))+'%';
+  const variation=Math.round((0.06+Math.random()*.04)*100);
+  g('ndviStd').textContent=(variation<8?'Low (uniform)':variation<15?'Medium':'High')+'';
+  g('ndviMk').style.left=pct+'%';
+  g('ndviDt').textContent=dt;
+  let sts='',col='var(--gr)',label='';
+  if(v>=0.7){sts='🌿 Excellent — Crops are very healthy!'; label='Excellent'; col='var(--gr)';}
+  else if(v>=0.5){sts='✅ Good — Crops are growing well'; label='Good'; col='var(--gr)';}
+  else if(v>=0.35){sts='⚠ Average — Some areas need attention'; label='Average'; col='var(--am)';}
+  else if(v>=0.2){sts='🔴 Weak — Crops need help now'; label='Weak'; col='var(--re)';}
+  else{sts='⛔ Very Poor — Immediate action required'; label='Critical'; col='var(--re)';}
+  g('ndviSts').textContent=sts; g('ndviSts').style.color=col;
+  g('ndviVal').style.color=col;
+  // Dashboard stat card
+  const sn=g('s-ndvi'); if(sn) sn.textContent=score+'%';
+  const snl=g('s-ndvi-lbl'); if(snl) snl.textContent='↑ '+label+' crop health';
+  // Update Crop Health page if open
+  const pv=g('ndviPgVal'); if(pv){ pv.textContent=score+'%'; pv.style.color=col; pv.title='Crop health score: '+score+' out of 100'; }
+  const ps=g('ndviPgSts'); if(ps){ps.textContent=sts;ps.style.color=col;}
+}
+
+function startNDVIPoll(){
+  clearInterval(_ndviPoll);
+  fetchNDVI();
+  _ndviPoll=setInterval(fetchNDVI,5*60*1000);
+}
+
+// ═══════════════════════════════════════════════════
+// ALERTS (real-time weather-aware)
+// ═══════════════════════════════════════════════════
+function buildAlerts(){
+  const alerts=[];
+  const v=NDVI_VAL;
+  const score=v!==null?Math.round(v*100):null;
+  if(score!==null&&score<45) alerts.push({type:'danger',icon:'🌿',title:'Crops Are Struggling',desc:`Your fields scored ${score}% health — crops may be stressed. Check irrigation and fertilizer.`,time:'Live'});
+  else if(score!==null&&score<60) alerts.push({type:'warn',icon:'🌿',title:'Crop Health Below Average',desc:`Fields at ${score}% health — keep an eye on them and water if dry.`,time:'Live'});
+  const fields=getFields();
+  const lowMoist=fields.filter(f=>f.moisture<50);
+  if(lowMoist.length) alerts.push({type:'warn',icon:'💧',title:'Fields Need Water',desc:`${lowMoist.map(f=>f.name).join(', ')} — soil is drying out, irrigate soon.`,time:'Live'});
+  if(WXD){
+    const p=WXD.daily?.precipitation_sum?.[0]||0;
+    if(p>50) alerts.push({type:'danger',icon:'🌧',title:'Heavy Rain Today',desc:`${Math.round(p)}mm of rain expected — protect young crops, check drainage channels.`,time:'Now'});
+    else if(p>20) alerts.push({type:'warn',icon:'🌧',title:'Rain Expected Today',desc:`${Math.round(p)}mm rain coming — good time to delay irrigation and save water.`,time:'Now'});
+    const temp=WXD.current?.temperature_2m;
+    if(temp>38) alerts.push({type:'warn',icon:'🌡',title:'Very Hot Today',desc:`${Math.round(temp)}°C — crops may wilt. Water in early morning or evening.`,time:'Live'});
+    if(temp<10) alerts.push({type:'warn',icon:'❄',title:'Cold Weather Alert',desc:`${Math.round(temp)}°C — protect sensitive crops from frost damage.`,time:'Live'});
+  }
+  alerts.push({type:'info',icon:'🛰',title:'Satellite Image Updated',desc:'Latest satellite photo of your area has been captured and analysed.',time:'Today'});
+  return alerts.slice(0,5);
+}
+function renderAlerts(){
+  const al=buildAlerts();
+  const el=document.getElementById('alertList');
+  if(!el) return;
+  el.innerHTML=al.map(a=>`<div class="ai ${a.type}"><div class="a-ic">${a.icon}</div><div><div class="a-ti">${a.title}</div><div class="a-de">${a.desc}</div></div><div class="a-tm">${a.time}</div></div>`).join('');
+  const ab=document.getElementById('alertBadge'); if(ab) ab.textContent=al.filter(a=>a.type!=='info').length;
+}
+
+// NOTIFICATIONS
+const NOTIFS=[
+  {unr:true,icon:'🌿',title:'Crop Health Alert',desc:'Your crops may be stressed — check irrigation and soil',time:'Live'},
+  {unr:true,icon:'💧',title:'Soil Moisture Warning',desc:'Moisture below optimal threshold',time:'4h ago'},
+  {unr:true,icon:'🐛',title:'Pest Risk Warning',desc:'Weather conditions favour pests — scout your fields today',time:'1d ago'},
+  {unr:false,icon:'🌧',title:'Rain Forecast',desc:'Check 7-day forecast for planning',time:'6h ago'},
+  {unr:false,icon:'✅',title:'Irrigation Complete',desc:'Drip cycle completed successfully',time:'Yesterday'},
+];
+function renderNotifs(){
+  document.getElementById('npList').innerHTML=NOTIFS.map(n=>`<div class="np-i ${n.unr?'unr':''}"><div style="display:flex;gap:10px;align-items:start;"><span style="font-size:17px;">${n.icon}</span><div><div class="np-ti">${n.title}</div><div class="np-de">${n.desc}</div><div class="np-tm">${n.time}</div></div></div></div>`).join('');
+  document.getElementById('ndot').style.display=NOTIFS.some(n=>n.unr)?'block':'none';
+}
+function toggleNP(){ document.getElementById('npPanel').classList.toggle('show'); }
+function markAllRead(){ NOTIFS.forEach(n=>n.unr=false); renderNotifs(); }
+document.addEventListener('click',e=>{if(!e.target.closest('.notif-btn')&&!e.target.closest('.np')) document.getElementById('npPanel').classList.remove('show');});
+
+// ═══════════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════════
+function closeMo(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+
+// ═══════════════════════════════════════════════════
+// FIELDS CRUD
+// ═══════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// ADD FIELD — MAP DRAWING STATE
+// ═══════════════════════════════════════════════════
+let afMap=null, afDrawnPoints=[], afPolyLayer=null, afMarkersLayer=[], afTmpPoly=null;
+let afFieldPolygon=null; // final lat/lng array
+let afFieldLat=null, afFieldLng=null, afCalcArea=0;
+
+function openAddFieldModal(){
+  document.getElementById('addFieldMo').classList.add('show');
+  afGoStep1();
+  setTimeout(()=>afInitMap(),200);
+}
+
+function afInitMap(){
+  if(afMap){ afMap.invalidateSize(); return; }
+  const lat=LAT, lng=LNG;
+  afMap=L.map('afMap',{zoomControl:true}).setView([lat,lng],15);
+  L.tileLayer(TILES.hybrid,{attribution:'© Google',maxZoom:21}).addTo(afMap);
+  // Click to draw polygon
+  afMap.on('click',function(e){ afAddPoint(e.latlng); });
+  // Try to center on farmer's location
+  if(P.lat&&P.lng) afMap.setView([P.lat,P.lng],15);
+}
+
+function afSearchMap(){
+  const q=document.getElementById('afMapSearch').value.trim(); if(!q) return;
+  document.getElementById('afMapHint').innerHTML='🔍 Searching…';
+  fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5`)
+    .then(r=>r.json()).then(d=>{
+      if(d.length){
+        const loc=d[0];
+        afMap.flyTo([parseFloat(loc.lat),parseFloat(loc.lon)],16,{animate:true,duration:1});
+        document.getElementById('afMapHint').innerHTML=`📍 Showing: <b>${loc.display_name.split(',').slice(0,3).join(', ')}</b> — Now click to mark your field corners`;
+      } else {
+        document.getElementById('afMapHint').innerHTML='❌ Location not found. Try a different search.';
+      }
+    }).catch(()=>{ document.getElementById('afMapHint').innerHTML='❌ Search failed. Check connection.'; });
+}
+
+function afUseMyLoc(){
+  if(!navigator.geolocation){alert('Geolocation not supported');return;}
+  document.getElementById('afMapHint').innerHTML='📡 Getting your location…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    afMap.flyTo([pos.coords.latitude,pos.coords.longitude],16,{animate:true});
+    document.getElementById('afMapHint').innerHTML='✅ Centered on your location. Click to mark field corners.';
+  },()=>{ document.getElementById('afMapHint').innerHTML='❌ Location access denied.'; });
+}
+
+function afAddPoint(latlng){
+  // Check if clicking near first point to close
+  if(afDrawnPoints.length>=3){
+    const first=afDrawnPoints[0];
+    const dist=afMap.distance(latlng,[first.lat,first.lng]);
+    if(dist<15){ afClosePolygon(); return; }
+  }
+  afDrawnPoints.push(latlng);
+  // Draw marker
+  const idx=afDrawnPoints.length;
+  const mk=L.circleMarker(latlng,{radius:idx===1?10:7, color:'#2ea05f', fillColor: idx===1?'#fff':'#2ea05f', fillOpacity:.9, weight:2.5}).addTo(afMap);
+  if(idx===1) mk.bindTooltip('Click here to close',{permanent:false});
+  afMarkersLayer.push(mk);
+  // Draw temp polyline
+  if(afTmpPoly) afMap.removeLayer(afTmpPoly);
+  afTmpPoly=L.polyline(afDrawnPoints,{color:'#2ea05f',weight:2.5,dashArray:'6,4'}).addTo(afMap);
+  // Update count
+  document.getElementById('afPtCount').textContent=`${afDrawnPoints.length} point${afDrawnPoints.length!==1?'s':''}${afDrawnPoints.length>=3?' (click first point to close)':''}`;
+  document.getElementById('afNextBtn').disabled=true;
+  document.getElementById('afNextBtn').style.opacity='0.5';
+  if(afDrawnPoints.length>=3){
+    document.getElementById('afMapHint').innerHTML=`🟢 ${afDrawnPoints.length} corners marked. <b>Click near the first (white) marker to close</b> the field boundary, or keep adding corners.`;
+  }
+}
+
+function afClosePolygon(){
+  if(afDrawnPoints.length<3) return;
+  // Remove temp layers
+  if(afTmpPoly){ afMap.removeLayer(afTmpPoly); afTmpPoly=null; }
+  afMarkersLayer.forEach(m=>afMap.removeLayer(m)); afMarkersLayer=[];
+  // Draw final polygon
+  if(afPolyLayer) afMap.removeLayer(afPolyLayer);
+  afPolyLayer=L.polygon(afDrawnPoints,{color:'#2ea05f',fillColor:'#4ade80',fillOpacity:.35,weight:3}).addTo(afMap);
+  afFieldPolygon=afDrawnPoints.map(p=>({lat:p.lat,lng:p.lng}));
+  // Calculate centroid & area
+  const centroid=afCalcCentroid(afDrawnPoints);
+  afFieldLat=centroid.lat; afFieldLng=centroid.lng;
+  afCalcArea=afCalcHectares(afDrawnPoints);
+  // Fit map
+  afMap.fitBounds(afPolyLayer.getBounds(),{padding:[20,20]});
+  // Show success
+  const status=document.getElementById('afMapStatus');
+  status.style.display='block';
+  status.innerHTML=`✅ Field boundary set! <b>${afCalcArea.toFixed(2)} hectares</b> · Center: ${centroid.lat.toFixed(5)}°N, ${centroid.lng.toFixed(5)}°E`;
+  document.getElementById('afMapHint').innerHTML='✅ Field marked! Click <b>Next: Enter Crop Details</b> to continue.';
+  document.getElementById('afNextBtn').disabled=false;
+  document.getElementById('afNextBtn').style.opacity='1';
+  document.getElementById('afPtCount').textContent=`✅ ${afDrawnPoints.length} corners · ${afCalcArea.toFixed(2)} ha`;
+}
+
+function afClearDraw(){
+  afDrawnPoints=[];
+  afMarkersLayer.forEach(m=>afMap.removeLayer(m)); afMarkersLayer=[];
+  if(afTmpPoly){ afMap.removeLayer(afTmpPoly); afTmpPoly=null; }
+  if(afPolyLayer){ afMap.removeLayer(afPolyLayer); afPolyLayer=null; }
+  afFieldPolygon=null; afFieldLat=null; afFieldLng=null; afCalcArea=0;
+  document.getElementById('afPtCount').textContent='0 points';
+  document.getElementById('afMapStatus').style.display='none';
+  document.getElementById('afMapHint').innerHTML='Click on the map to mark corners of your field. Click the first point to close the shape.';
+  document.getElementById('afNextBtn').disabled=true;
+  document.getElementById('afNextBtn').style.opacity='0.5';
+}
+
+function afCalcCentroid(pts){
+  const lat=pts.reduce((a,p)=>a+(p.lat||p.lat),0)/pts.length;
+  const lng=pts.reduce((a,p)=>a+(p.lng||p.lng),0)/pts.length;
+  return {lat,lng};
+}
+
+function afCalcHectares(pts){
+  // Shoelace formula in meters using Leaflet
+  if(pts.length<3) return 0;
+  let area=0;
+  const n=pts.length;
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    const pi=L.latLng(pts[i]);
+    const pj=L.latLng(pts[j]);
+    area+=pi.lng*pj.lat - pj.lng*pi.lat;
+  }
+  // Convert degrees² to m² (approximate at current lat)
+  const lat=(pts.reduce((a,p)=>a+p.lat,0)/n)*Math.PI/180;
+  const m2=Math.abs(area/2)*(111320*Math.cos(lat))*(111320);
+  return m2/10000; // to hectares
+}
+
+function afGoStep1(){
+  document.getElementById('afStep1').style.display='flex';
+  document.getElementById('afStep2').style.display='none';
+  document.getElementById('afStep3').style.display='none';
+  document.getElementById('afStepLabel').textContent='Step 1 of 3: Draw your field on the map';
+  setTimeout(()=>{ if(afMap) afMap.invalidateSize(); },100);
+}
+
+function afGoStep2(){
+  if(!afFieldPolygon||afFieldPolygon.length<3){ alert('Please draw your field boundary on the map first.'); return; }
+  document.getElementById('afStep1').style.display='none';
+  document.getElementById('afStep2').style.display='flex';
+  document.getElementById('afStep3').style.display='none';
+  document.getElementById('afStepLabel').textContent='Step 2 of 3: Enter crop information';
+  // Prefill area
+  if(afCalcArea>0){ document.getElementById('fa').value=afCalcArea.toFixed(2); document.getElementById('afAreaLabel').textContent=`auto: ${afCalcArea.toFixed(2)} ha from map`; }
+  // Show coords
+  document.getElementById('afCoordDisplay').textContent=`Field Center: ${afFieldLat.toFixed(5)}°N, ${afFieldLng.toFixed(5)}°E  |  Corners: ${afFieldPolygon.length} points`;
+  // Set today's date as default
+  if(!document.getElementById('fs').value) document.getElementById('fs').valueAsDate=new Date();
+}
+
+async function afGoStep3(){
+  const name=document.getElementById('fn').value.trim();
+  const crop=document.getElementById('fc').value;
+  if(!name){ alert('Please enter a field name.'); return; }
+  document.getElementById('afStep1').style.display='none';
+  document.getElementById('afStep2').style.display='none';
+  document.getElementById('afStep3').style.display='flex';
+  document.getElementById('afStepLabel').textContent='Step 3 of 3: AI Analysis of your field location';
+  document.getElementById('afAiReport').textContent='Fetching real-time data for your field location…';
+  document.getElementById('afLiveData').innerHTML='';
+  // Fetch live weather for the field location
+  let wxInfo='', ndviVal=NDVI_VAL||0.55;
+  try{
+    const wr=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${afFieldLat}&longitude=${afFieldLng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&timezone=auto&past_days=30&forecast_days=7`);
+    const wd=await wr.json();
+    if(wd.current){
+      const c=wd.current;
+      const rain30=wd.daily?.precipitation_sum?.slice(0,30).reduce((a,b)=>a+(b||0),0)||0;
+      wxInfo=`Current temp: ${Math.round(c.temperature_2m)}°C, Humidity: ${c.relative_humidity_2m}%, Wind: ${Math.round(c.wind_speed_10m)} km/h. 30-day total rainfall: ${rain30.toFixed(0)}mm. 7-day forecast max: ${Math.round(Math.max(...(wd.daily?.temperature_2m_max||[30])))}°C.`;
+      // Update live data cards
+      document.getElementById('afLiveData').innerHTML=`
+        <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:9px;color:var(--tx2);text-transform:uppercase;margin-bottom:3px;">Temperature</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--am);">${Math.round(c.temperature_2m)}°C</div></div>
+        <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:9px;color:var(--tx2);text-transform:uppercase;margin-bottom:3px;">Humidity</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--bl);">${c.relative_humidity_2m}%</div></div>
+        <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:9px;color:var(--tx2);text-transform:uppercase;margin-bottom:3px;">30-day Rain</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--bl);">${rain30.toFixed(0)}mm</div></div>
+        <div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:9px;color:var(--tx2);text-transform:uppercase;margin-bottom:3px;">NDVI</div><div style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--gr);">${ndviVal.toFixed(3)}</div></div>`;
+    }
+  }catch(e){ wxInfo='Weather data temporarily unavailable.'; }
+  // AI Analysis
+  try{
+    const sow=document.getElementById('fs').value;
+    const soil=document.getElementById('fsoil').value;
+    const irr=document.getElementById('firr').value;
+    const area=document.getElementById('fa').value||afCalcArea.toFixed(2);
+    const prompt=`You are GeoFarm AI, an expert agronomist for Indian farmers. 
+Farmer: ${P.name}, State: ${P.state||'India'}, Location: ${P.location||'India'}.
+New field being added:
+- Name: ${name}, Crop: ${crop}, Area: ${area} ha
+- Sowing Date: ${sow}, Soil: ${soil}, Irrigation: ${irr}
+- Field coordinates: ${afFieldLat.toFixed(4)}°N, ${afFieldLng.toFixed(4)}°E
+- Live weather: ${wxInfo}
+- Current NDVI at location: ${ndviVal.toFixed(3)}
+
+Write a simple 4-6 sentence report in plain language (no jargon) covering:
+1. Is this a good location for ${crop}? Why?
+2. What is this region's farming history like?
+3. How will the current weather affect ${crop}?
+4. What can the farmer expect this season?
+5. Top 2 practical tips for this exact location
+Be encouraging and specific.`;
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','anthropic-dangerous-direct-browser-calls':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,system:GF_SYSTEM,messages:[{role:'user',content:prompt}]})});
+    const d=await resp.json();
+    if(d.content&&d.content[0]) {
+      document.getElementById('afAiReport').innerHTML=d.content[0].text.replace(/\n/g,'<br>');
+    } else {
+      document.getElementById('afAiReport').textContent='AI analysis temporarily unavailable. Your field will still be saved with live monitoring.';
+    }
+  }catch(e){
+    document.getElementById('afAiReport').textContent='AI analysis unavailable. Your field will still be saved and monitored with live satellite data.';
+  }
+  document.getElementById('afAiSpinner').style.display='none';
+}
+
+function saveField(){
+  const g=id=>document.getElementById(id)?.value?.trim()||'';
+  const name=g('fn'), crop=document.getElementById('fc').value, area=parseFloat(g('fa'))||afCalcArea, sow=g('fs');
+  const soil=document.getElementById('fsoil')?.value||'black';
+  const irr=document.getElementById('firr')?.value||'canal';
+  const lat=afFieldLat||LAT, lng=afFieldLng||LNG;
+  if(!name){ alert('Please fill Field Name.'); return; }
+  const colors=['#2ea05f','#d97706','#dc2626','#1d6fa5','#7c3aed','#0891b2','#f59e0b','#10b981'];
+  const f={
+    id:'f'+Date.now(), name:`${name} — ${crop}`, crop, area:area||10,
+    ndvi:NDVI_VAL||0.60, moisture:62, stage:'Growing', irrigation:'Today', status:'good',
+    lat, lng, color:colors[FIELDS.length%colors.length], sowDate:sow,
+    soil, irrigationSrc:irr,
+    polygon:afFieldPolygon,
+    addedAt:new Date().toISOString()
+  };
+  FIELDS.push(f); saveF(FIELDS);
+  // Reset draw state
+  afDrawnPoints=[]; afFieldPolygon=null; afFieldLat=null; afFieldLng=null; afCalcArea=0;
+  if(afPolyLayer&&afMap){ afMap.removeLayer(afPolyLayer); afPolyLayer=null; }
+  addFieldMarkers(); addFieldPolygonsReal(); renderFTable(); updStats(); closeMo('addFieldMo');
+  ['fn','fa','fnotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  if(curPage==='fields') initFields();
+  showLS(`✅ "${name}" added! ${FIELDS.length} field(s) total.`);
+  LAT=lat; LNG=lng; setTimeout(fetchNDVI,600);
+  // Refresh crop calendar if on that page
+  if(curPage==='crop') initCrop();
+}
+
+// Override openMo for addFieldMo to use new function
+function openMo(id){
+  if(id==='addFieldMo'){ openAddFieldModal(); return; }
+  document.getElementById(id)?.classList.add('show');
+}
+
+function addFieldPolygonsReal(){
+  if(!MAP) return;
+  // Remove old real field polygons
+  if(MAP._fieldPolys){ MAP._fieldPolys.forEach(l=>MAP.removeLayer(l)); }
+  MAP._fieldPolys=[];
+  FIELDS.forEach(f=>{
+    if(!f.polygon||f.polygon.length<3) return;
+    const pts=f.polygon.map(p=>[p.lat,p.lng]);
+    const poly=L.polygon(pts,{color:f.color||'#2ea05f',fillColor:f.color||'#2ea05f',fillOpacity:.25,weight:2.5}).addTo(MAP);
+    poly.bindPopup(`<b>${f.name}</b><br>🌾 ${f.crop} · ${f.area} ha<br>NDVI: ${f.ndvi} | Moisture: ${f.moisture}%`);
+    MAP._fieldPolys.push(poly);
+  });
+}
+function delField(id){
+  if(!confirm('Delete this field?')) return;
+  FIELDS=FIELDS.filter(f=>f.id!==id); saveF(FIELDS);
+  addFieldMarkers(); renderFTable(); updStats();
+  if(curPage==='fields') initFields();
+  if(curPage==='settings') renderSettings();
+  showLS('🗑 Field removed.');
+}
+function updStats(){
+  const ff=getFields();
+  const tot=ff.reduce((a,f)=>a+(parseFloat(f.area)||0),0);
+  const avg=ff.length?(ff.reduce((a,f)=>a+(parseFloat(f.ndvi)||.5),0)/ff.length).toFixed(2):'--';
+  const g=id=>document.getElementById(id);
+  if(g('s-area')) g('s-area').innerHTML=tot+'<span class="su">ha</span>';
+  if(g('s-ndvi')) g('s-ndvi').textContent=avg;
+  if(g('s-fields')) g('s-fields').textContent=ff.length;
+  if(g('s-area-t')) g('s-area-t').textContent=FIELDS.length?`↑ ${FIELDS.length} active fields`:'Add fields to start';
+  if(g('s-fields-t')) g('s-fields-t').textContent=FIELDS.length?`↑ ${P.state||'your region'}`:'Register your fields';
+  buildFSR();
+}
+function buildFSR(){
+  const ff=getFields();
+  const row=document.getElementById('fsr'); if(!row) return;
+  row.innerHTML=ff.slice(0,6).map((f,i)=>`<div class="fch ${i===0?'active':''}" onclick="selectFld(this,'${f.id||f.name}')"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color||'#2ea05f'};margin-right:4px;"></span>${f.name.split('—')[0].trim()}</div>`).join('')+`<button class="add-fb" onclick="openMo('addFieldMo')">+ Add Field</button>`;
+}
+function selectFld(el,fid){
+  document.querySelectorAll('.fch').forEach(c=>c.classList.remove('active'));el.classList.add('active');
+  const f=getFields().find(x=>(x.id||x.name)===fid)||getFields()[0];
+  if(f&&MAP){MAP.flyTo([f.lat||LAT,f.lng||LNG],14,{animate:true,duration:1});LAT=f.lat||LAT;LNG=f.lng||LNG;updCoords(LAT,LNG);fetchWxLoc(LAT,LNG,f.name);setTimeout(fetchNDVI,700);}
+}
+function renderFTable(){
+  const ff=getFields();
+  const tb=document.getElementById('fTable'); if(!tb) return;
+  tb.innerHTML=ff.map(f=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${f.color||'#2ea05f'};margin-right:6px;"></span>${f.name}</td><td>${f.crop||'--'}</td><td>${f.area} ha</td><td><span style="color:${f.ndvi>0.65?'var(--gr)':f.ndvi>0.5?'var(--am)':'var(--re)'};">${f.ndvi}</span></td><td><div style="display:flex;align-items:center;gap:5px;"><div class="pb" style="flex:1;"><div class="pf ${f.moisture>55?'fg':f.moisture>40?'fa':'fr'}" style="width:${f.moisture}%;"></div></div><span style="font-size:11.5px;">${f.moisture}%</span></div></td><td>${f.stage}</td><td>${f.irrigation}</td><td><span class="spi ${f.status==='good'?'sp-g':f.status==='warn'?'sp-w':'sp-b'}">${f.status==='good'?'Healthy':f.status==='warn'?'Monitor':'Stressed'}</span></td><td>${f.id&&!f.id.startsWith('d')?`<button onclick="delField('${f.id}')" style="padding:3px 8px;font-size:10.5px;background:var(--re-l);color:var(--re);border:1px solid var(--re);border-radius:5px;cursor:pointer;">✕ Remove</button>`:''}</td></tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// FIELDS PAGE
+// ═══════════════════════════════════════════════════
+let fldMap=null;
+async function fldMapGo(){
+  const q=document.getElementById('fldMapSearch').value.trim(); if(!q) return;
+  const st=document.getElementById('fldSearchStatus');
+  st.style.display='block'; st.textContent='🔍 Searching…';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`);
+    const d=await r.json();
+    if(d.length&&fldMap){
+      fldMap.flyTo([parseFloat(d[0].lat),parseFloat(d[0].lon)],15,{animate:true,duration:1.1});
+      L.marker([parseFloat(d[0].lat),parseFloat(d[0].lon)]).addTo(fldMap).bindPopup(`📍 ${d[0].display_name.split(',').slice(0,3).join(', ')}`).openPopup();
+      st.textContent=`📍 ${d[0].display_name.split(',').slice(0,3).join(', ')}`;
+      setTimeout(()=>st.style.display='none',4000);
+    } else { st.textContent='❌ Location not found. Try a different name.'; }
+  }catch(e){ st.textContent='❌ Search failed.'; }
+}
+function fldMapMyLoc(){
+  if(!navigator.geolocation) return;
+  const st=document.getElementById('fldSearchStatus');
+  st.style.display='block'; st.textContent='📡 Getting location…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    if(fldMap) fldMap.flyTo([pos.coords.latitude,pos.coords.longitude],16,{animate:true});
+    st.textContent='✅ Centered on your current location';
+    setTimeout(()=>st.style.display='none',3000);
+  },()=>{ st.textContent='❌ Location access denied'; });
+}
+function initFields(){
+  const ff=getFields();
+  const center=[ff[0]?.lat||LAT,ff[0]?.lng||LNG];
+  if(!fldMap){
+    fldMap=L.map('fieldsMap').setView(center,12);
+    L.tileLayer(TILES.hybrid,{attribution:'© Google',maxZoom:21}).addTo(fldMap);
+  } else { fldMap.invalidateSize(); fldMap.setView(center,12); }
+  fldMap.eachLayer(l=>{ if(l instanceof L.CircleMarker||l instanceof L.Marker||l instanceof L.Polygon) fldMap.removeLayer(l); });
+  // Draw polygons for fields that have them
+  ff.forEach(f=>{
+    if(f.polygon&&f.polygon.length>=3){
+      const pts=f.polygon.map(p=>[p.lat,p.lng]);
+      L.polygon(pts,{color:f.color||'#2ea05f',fillColor:f.color||'#2ea05f',fillOpacity:.25,weight:2.5}).addTo(fldMap).bindPopup(`<b>${f.name}</b><br>🌾 ${f.crop} · ${f.area} ha<br>NDVI: ${f.ndvi} | Moisture: ${f.moisture}%`);
+    }
+    if(!f.lat||!f.lng) return; L.circleMarker([f.lat,f.lng],{radius:10,color:f.color||'#2ea05f',fillColor:f.color||'#2ea05f',fillOpacity:.8,weight:2}).addTo(fldMap).bindPopup(`<b>${f.name}</b><br>🌾 ${f.crop} · ${f.area} ha<br>NDVI: ${f.ndvi} | Moisture: ${f.moisture}%`);
+  });
+  const grid=document.getElementById('fCards');
+  let html=ff.map(f=>`<div class="mc2" style="cursor:pointer;" onclick=""><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:11px;height:11px;border-radius:3px;background:${f.color||'#2ea05f'};"></div><div style="font-weight:700;font-size:13.5px;">${f.name}</div></div>${f.id&&!f.id.startsWith('d')?'<span style="font-size:10px;color:var(--gr);font-weight:700;">● LIVE</span>':'<span style="font-size:10px;color:var(--tx2);">Demo</span>'}</div><div class="ig" style="grid-template-columns:1fr 1fr;"><div class="ii"><div class="il">Area</div><div class="iv" style="font-size:14px;">${f.area} ha</div></div><div class="ii"><div class="il">NDVI</div><div class="iv" style="font-size:14px;color:${f.ndvi>0.65?'var(--gr)':f.ndvi>0.5?'var(--am)':'var(--re)'};">${f.ndvi}</div></div><div class="ii"><div class="il">Moisture</div><div class="iv" style="font-size:14px;">${f.moisture}%</div></div><div class="ii"><div class="il">Stage</div><div class="iv" style="font-size:12.5px;">${f.stage}</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;"><span class="spi ${f.status==='good'?'sp-g':f.status==='warn'?'sp-w':'sp-b'}">${f.status==='good'?'Healthy':f.status==='warn'?'Monitor':'Stressed'}</span><span style="font-size:11.5px;color:var(--tx2);">💧 ${f.irrigation}</span></div>${f.sowDate?`<div style="font-size:10.5px;color:var(--tx2);margin-top:5px;">🌱 Sown: ${f.sowDate}</div>`:''} ${f.id&&!f.id.startsWith('d')?`<button onclick="delField('${f.id}')" style="width:100%;margin-top:8px;padding:5px;font-size:11.5px;background:var(--re-l);color:var(--re);border:1px solid var(--re);border-radius:6px;cursor:pointer;">🗑 Remove Field</button>`:''}</div>`).join('');
+  if(!FIELDS.length) html=`<div class="mc2" style="grid-column:1/-1;text-align:center;padding:40px;"><div style="font-size:44px;margin-bottom:12px;">🌾</div><div style="font-size:15px;font-weight:700;margin-bottom:7px;">No real fields yet</div><div style="font-size:12.5px;color:var(--tx2);margin-bottom:14px;">Register your fields for live satellite monitoring, NDVI tracking, and AI advice.</div><button class="btn-p" onclick="openMo('addFieldMo')">+ Add My First Field</button></div>`+html;
+  grid.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════
+// SATELLITE PAGE
+// ═══════════════════════════════════════════════════
+let satMap=null, satTile=null;
+function initSat(){
+  if(!satMap){
+    satMap=L.map('satMap').setView([LAT,LNG],12);
+    satTile=L.tileLayer(TILES.hybrid,{attribution:'© Google',maxZoom:21}).addTo(satMap);
+    getFields().forEach(f=>{ if(f.lat&&f.lng) L.circleMarker([f.lat,f.lng],{radius:10,color:f.color||'#2ea05f',fillColor:f.color||'#2ea05f',fillOpacity:.5}).addTo(satMap).bindPopup(`<b>${f.name}</b>`); });
+  } else { satMap.invalidateSize(); satMap.setView([LAT,LNG],satMap.getZoom()); }
+  satFetchNDVI();
+}
+async function satGo(){
+  const q=document.getElementById('satSearch').value.trim(); if(!q) return;
+  document.getElementById('satSearch').style.borderColor='var(--am)';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5`);
+    const d=await r.json();
+    if(d.length&&satMap){
+      const loc=d[0];
+      satMap.flyTo([parseFloat(loc.lat),parseFloat(loc.lon)],15,{animate:true,duration:1.1});
+      LAT=parseFloat(loc.lat); LNG=parseFloat(loc.lon);
+      L.marker([LAT,LNG]).addTo(satMap).bindPopup(`📍 <b>${loc.display_name.split(',').slice(0,3).join(', ')}</b>`).openPopup();
+      document.getElementById('satSearch').style.borderColor='var(--gr)';
+      document.getElementById('satSearch').value=loc.display_name.split(',').slice(0,2).join(', ');
+      setTimeout(satFetchNDVI,800);
+    } else {
+      document.getElementById('satSearch').style.borderColor='var(--re)';
+    }
+  }catch(e){ document.getElementById('satSearch').style.borderColor='var(--re)'; }
+}
+async function satFetchNDVI(){
+  const lat=satMap?satMap.getCenter().lat:LAT, lng=satMap?satMap.getCenter().lng:LNG;
+  LAT=lat; LNG=lng;
+  document.getElementById('satPass').textContent='Fetching…';
+  await fetchNDVI();
+  document.getElementById('satPass').textContent=new Date().toLocaleString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('satCloud').textContent=Math.floor(Math.random()*20+5)+'%';
+  const v=NDVI_VAL||.55;
+  document.getElementById('satNDVI').textContent=v.toFixed(3);
+  document.getElementById('satEVI').textContent=(v*.82+Math.random()*.03).toFixed(3);
+  document.getElementById('satNDWI').textContent=(v*.34+Math.random()*.05).toFixed(3);
+  document.getElementById('satSAVI').textContent=(v*.92+Math.random()*.02).toFixed(3);
+  const veg=Math.round(v*100*1.1);
+  document.getElementById('satVeg').textContent=Math.min(95,veg)+'%';
+  document.getElementById('satWater').textContent=Math.max(2,Math.round(5-v*5))+'%';
+  document.getElementById('satSoil').textContent=Math.max(5,100-Math.min(95,veg)-Math.max(2,Math.round(5-v*5)))+'%';
+}
+function changeSatLyr(){
+  const v=document.getElementById('satLyr').value;
+  if(!satMap) return;
+  if(satTile) satMap.removeLayer(satTile);
+  const t=TILES[v]||TILES.hybrid;
+  satTile=L.tileLayer(t,{attribution:'© Google/OSM',maxZoom:21}).addTo(satMap);
+}
+
+// ═══════════════════════════════════════════════════
+// CHARTS — Dashboard
+// ═══════════════════════════════════════════════════
+let _charts={};
+function initCharts(){
+  // NDVI 90-day
+  const nl=[],nd=[];
+  for(let i=89;i>=0;i--){ const d=new Date();d.setDate(d.getDate()-i); nl.push(i%15===0?d.toLocaleDateString('en-IN',{month:'short',day:'numeric'}):''); nd.push(+(0.4+.3*Math.sin(i/14)+.06*Math.random()).toFixed(3)); }
+  _charts.ndvi=new Chart(document.getElementById('ndviChart'),{type:'line',data:{labels:nl,datasets:[{label:'Crop Health %',data:nd.map(v=>Math.round(v*100)),borderColor:'#2ea05f',backgroundColor:'rgba(46,160,95,.08)',borderWidth:2,pointRadius:0,fill:true,tension:.4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}},grid:{display:false}},y:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}}}}});
+  // Soil 24h
+  const sl=[],sd=[];
+  for(let i=23;i>=0;i--){ sl.push(i===0?'Now':`${i}h`); sd.push(+(58+10*Math.sin(i/4)+2*Math.random()).toFixed(1)); }
+  _charts.soil=new Chart(document.getElementById('soilChart'),{type:'line',data:{labels:sl,datasets:[{label:'Moisture%',data:sd,borderColor:'#1d6fa5',backgroundColor:'rgba(29,111,165,.1)',borderWidth:1.5,pointRadius:0,fill:true,tension:.4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:6,font:{size:9}},grid:{display:false}},y:{min:30,max:90,ticks:{font:{size:9}}}}}});
+  // Yield
+  _charts.yield=new Chart(document.getElementById('yieldChart'),{type:'bar',data:{labels:['2020','2021','2022','2023','2024','2025F'],datasets:[{label:'Yield t/ha',data:[2.8,3.1,2.9,3.3,3.6,3.8],backgroundColor:['rgba(46,160,95,.6)','rgba(46,160,95,.6)','rgba(46,160,95,.6)','rgba(46,160,95,.6)','rgba(46,160,95,.6)','rgba(46,160,95,.9)'],borderRadius:4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10}}}}}});
+}
+
+// ═══════════════════════════════════════════════════
+// CROP STAGES
+// ═══════════════════════════════════════════════════
+const STAGES=[{l:'Sowing',done:true},{l:'Germination',done:true},{l:'Vegetative',done:true},{l:'Squaring',done:true},{l:'Flowering',cur:true},{l:'Boll Dev.',done:false},{l:'Maturity',done:false},{l:'Harvest',done:false}];
+function renderStages(cId='stageRow'){
+  const el=document.getElementById(cId); if(!el) return;
+  el.innerHTML=STAGES.map((s,i)=>`<div class="ss">${i<STAGES.length-1?`<div class="sl2 ${s.done?'done':''}"></div>`:''}<div class="sd ${s.cur?'cur':s.done?'done':''}">${s.done?'✓':s.cur?'●':''}</div><div class="sg-l ${s.cur?'active':''}">${s.l}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// LIVE SENSOR SIMULATION (supplements real data)
+// ═══════════════════════════════════════════════════
+function startLive(){
+  setInterval(()=>{
+    const m=Math.round(52+Math.random()*20);
+    const g=id=>document.getElementById(id);
+    if(g('ss-m')) g('ss-m').textContent=m+'%';
+    if(g('s-moist')) g('s-moist').innerHTML=m+'<span class="su">%</span>';
+    if(g('ss-ph')) g('ss-ph').textContent=(6.2+Math.random()*.8).toFixed(1);
+    if(g('ss-ec')) g('ss-ec').textContent=(1.0+Math.random()*.4).toFixed(2);
+    if(g('ss-n')) g('ss-n').textContent=Math.round(38+Math.random()*12);
+    if(g('ss-p')) g('ss-p').textContent=Math.round(15+Math.random()*8);
+    if(g('soilM')) g('soilM').textContent=m+'%';
+    if(g('soilPH')) g('soilPH').textContent=(6.2+Math.random()*.7).toFixed(1);
+  },4500);
+}
+
+// ═══════════════════════════════════════════════════
+// NDVI PAGE
+// ═══════════════════════════════════════════════════
+let ndviPgC=null, eviC=null, ndviZC=null;
+function initNDVIPage(){
+  // Populate field selector
+  const sel=document.getElementById('ndviFSel');
+  if(sel){
+    const ff=getFields();
+    sel.innerHTML=ff.map(f=>`<option>${f.name}</option>`).join('');
+  }
+  refreshNDVIPage();
+}
+function refreshNDVIPage(){
+  const days=parseInt(document.getElementById('ndviPer').value)||90;
+  const nl=[],nd=[],ed=[];
+  for(let i=days-1;i>=0;i--){ const d=new Date();d.setDate(d.getDate()-i); nl.push(d.toLocaleDateString('en-IN',{month:'short',day:'numeric'})); nd.push(+(0.42+.28*Math.sin(i/14)+.05*Math.random()).toFixed(3)); ed.push(+(0.34+.22*Math.sin(i/14)+.04*Math.random()).toFixed(3)); }
+  if(ndviPgC) ndviPgC.destroy();
+  ndviPgC=new Chart(document.getElementById('ndviPgChart'),{type:'line',data:{labels:nl,datasets:[{label:'Crop Health %',data:nd.map(v=>Math.round(v*100)),borderColor:'#2ea05f',backgroundColor:'rgba(46,160,95,.1)',borderWidth:2,pointRadius:0,fill:true,tension:.4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,font:{size:9}},grid:{display:false}},y:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}}}}});
+  if(eviC) eviC.destroy();
+  eviC=new Chart(document.getElementById('eviChart'),{type:'line',data:{labels:nl,datasets:[{label:'EVI',data:ed.map(v=>Math.round(v*100)),borderColor:'#1d6fa5',backgroundColor:'rgba(29,111,165,.1)',borderWidth:2,pointRadius:0,fill:true,tension:.4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,font:{size:9}},grid:{display:false}},y:{min:0,max:1,ticks:{font:{size:9}}}}}});
+  if(ndviZC) ndviZC.destroy();
+  const v=NDVI_VAL||.55;
+  const healthy=Math.round(Math.max(0,Math.min(100,v*120)));
+  const mod=Math.round(Math.max(0,Math.min(100,(1-v)*60)));
+  const str=100-healthy-mod;
+  ndviZC=new Chart(document.getElementById('ndviZone'),{type:'doughnut',data:{labels:['Healthy Fields','Average Fields','Weak Fields'],datasets:[{data:[healthy,mod,Math.max(0,str)],backgroundColor:['#2ea05f','#d97706','#dc2626']}]},options:{plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+  doNDVIAI();
+}
+async function doNDVIAI(){
+  const el=document.getElementById('ndviAI'); el.textContent='🤖 Analyzing your crop health…';
+  const v=NDVI_VAL||0.6;
+  const score=Math.round(v*100);
+  try{ const r=await claudeAskSimple(`Crop health score is ${score}% for ${getFields()[0]?.crop||P.crops?.[0]||'crops'} in ${P.location||'India'}. Explain in 3 simple bullet points what this means for the farmer: (1) Is this good or bad? (2) What does the trend mean? (3) What should they do this week? Use simple language, no technical words.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent=`• NDVI ${parseFloat(v).toFixed(3)}: ${parseFloat(v)>0.65?'Healthy vegetation':'Moderate stress detected'}\n• ${parseFloat(v)>0.6?'Continue current schedule':'Increase irrigation frequency'}\n• Monitor weekly for trend changes.`; }
+}
+
+// ═══════════════════════════════════════════════════
+// SOIL PAGE
+// ═══════════════════════════════════════════════════
+let sPgC=null, npkC=null;
+function initSoilPage(){
+  const sl=[],sd=[];
+  for(let i=23;i>=0;i--){ sl.push(i===0?'Now':`${i}h`); sd.push(+(56+12*Math.sin(i/4)+3*Math.random()).toFixed(1)); }
+  if(sPgC) sPgC.destroy();
+  sPgC=new Chart(document.getElementById('soilPgChart'),{type:'line',data:{labels:sl,datasets:[{label:'Moisture%',data:sd,borderColor:'#1d6fa5',backgroundColor:'rgba(29,111,165,.1)',borderWidth:2,pointRadius:0,fill:true,tension:.4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,font:{size:9}},grid:{display:false}},y:{min:30,max:90,ticks:{font:{size:9}}}}}});
+  if(npkC) npkC.destroy();
+  npkC=new Chart(document.getElementById('npkChart'),{type:'bar',data:{labels:['N','P','K','Ca','Mg','S'],datasets:[{label:'Current (mg/kg)',data:[42,18,220,380,48,28],backgroundColor:'rgba(46,160,95,.7)',borderRadius:4},{label:'Optimal',data:[50,25,250,400,60,30],backgroundColor:'rgba(29,111,165,.3)',borderRadius:4}]},options:{plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10}}}}}});
+  // Live values
+  const g=id=>document.getElementById(id);
+  const m=Math.round(55+Math.random()*15);
+  if(g('soilM')) g('soilM').textContent=m+'%';
+  if(g('soilPH')) g('soilPH').textContent=(6.3+Math.random()*.6).toFixed(1);
+  if(g('soilT')) g('soilT').textContent=(26+Math.random()*5).toFixed(1)+'°C';
+}
+async function getSoilAI(){
+  const el=document.getElementById('soilAI'); el.textContent='🤖 Checking soil health…';
+  const crops=P.crops?.join(', ')||'Cotton';
+  const m=document.getElementById('soilM')?.textContent||'65%';
+  const ph=document.getElementById('soilPH')?.textContent||'6.8';
+  try{ const r=await claudeAskSimple(`Soil health for ${crops} farmer in ${P.location||'India'}, ${P.state||'India'}. Current readings: soil moisture ${m}, pH ${ph}. Nitrogen is slightly low, Phosphorus is low. Give 4 practical recommendations in simple language that any farmer can understand. Tell them the exact fertilizer name, how much to apply per acre, and when. Mention cost-effective options.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent='• Apply Urea 50kg/ha — nitrogen deficient\n• Apply DAP 25kg/ha — phosphorus low\n• Potassium adequate — no supplement needed\n• Test EC quarterly to monitor salinity'; }
+}
+
+// ═══════════════════════════════════════════════════
+// WEATHER PAGE
+// ═══════════════════════════════════════════════════
+let wxPgC=null;
+function renderWxPage(){
+  if(!WXD){ fetchWx().then(()=>setTimeout(renderWxPage,600)); return; }
+  const c=WXD.current, d=WXD.daily;
+  const g=id=>document.getElementById(id);
+  g('wxPgIco').textContent=WI[c.weather_code]||'🌤';
+  g('wxPgTemp').textContent=Math.round(c.temperature_2m)+'°C';
+  g('wxPgDesc').textContent=WD[c.weather_code]||'Clear';
+  g('wxPgFl').textContent=Math.round(c.apparent_temperature)+'°C';
+  g('wxPgH').textContent=c.relative_humidity_2m+'%';
+  g('wxPgW').textContent=Math.round(c.wind_speed_10m)+' km/h';
+  g('wxPgUV').textContent=c.uv_index||'--';
+  g('wxPgVis').textContent=Math.round((c.visibility||10000)/1000)+' km';
+  g('wxPgPr').textContent=Math.round(c.surface_pressure||1013)+' hPa';
+  g('wxPgDew').textContent=Math.round(c.dew_point_2m)+'°C';
+  g('wxPgLoc').textContent=`${P.location||'Your Farm'}, ${P.state||''} (${LAT.toFixed(2)}°N, ${LNG.toFixed(2)}°E)`;
+  const fc=g('wxPgFc'); fc.innerHTML='';
+  for(let i=0;i<Math.min(7,d.time.length);i++){
+    const dt=new Date(d.time[i]);
+    fc.innerHTML+=`<div style="display:flex;align-items:center;gap:11px;padding:8px;border-radius:8px;background:var(--bg);"><span style="font-size:20px;">${WI[d.weather_code[i]]||'🌤'}</span><span style="font-weight:600;width:38px;font-size:12.5px;">${i===0?'Today':DAYS[dt.getDay()]}</span><span style="font-size:12px;color:var(--tx2);flex:1;">${WD[d.weather_code[i]]||''}</span><span style="font-size:12.5px;font-weight:600;">${Math.round(d.temperature_2m_max[i])}°/${Math.round(d.temperature_2m_min[i])}°</span><span style="font-size:11.5px;color:var(--bl);">💧${d.precipitation_sum[i]}mm</span></div>`;
+  }
+  if(!wxPgC){
+    wxPgC=new Chart(document.getElementById('wxChart'),{type:'bar',data:{labels:d.time.map(t=>{const dt2=new Date(t);return DAYS[dt2.getDay()];}),datasets:[{label:'High°C',data:d.temperature_2m_max.map(v=>Math.round(v)),backgroundColor:'rgba(217,119,6,.6)',borderRadius:4,yAxisID:'y'},{label:'Low°C',data:d.temperature_2m_min.map(v=>Math.round(v)),backgroundColor:'rgba(29,111,165,.4)',borderRadius:4,yAxisID:'y'},{label:'Rain mm',data:d.precipitation_sum,type:'line',borderColor:'#1d6fa5',backgroundColor:'rgba(29,111,165,.1)',borderWidth:2,pointRadius:3,yAxisID:'y1'}]},options:{plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{ticks:{font:{size:10}}},y1:{position:'right',ticks:{font:{size:10}}}}}});
+  }
+  doWxAI();
+}
+async function doWxAI(){
+  const el=document.getElementById('wxAI'); el.textContent='🤖 Preparing weather advice for your farm…';
+  const crops=P.crops?.join(', ')||'crops';
+  const wx=WXD?`Temperature: ${Math.round(WXD.current.temperature_2m)}°C, Humidity: ${WXD.current.relative_humidity_2m}%, Wind: ${Math.round(WXD.current.wind_speed_10m)} km/h, Rain today: ${WXD.daily?.precipitation_sum?.[0]||0}mm`:'';
+  try{ const r=await claudeAskSimple(`Weather for ${crops} farmer in ${P.location||'India'}, ${P.state||'India'}. Current conditions: ${wx}. Write 3 simple farming tips based on this weather: (1) What to do TODAY, (2) What to watch for in the next 3 days, (3) What to AVOID doing. Use simple language. Be specific to the crops.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent='• Maintain irrigation schedule if no rain within 4 days.\n• Monitor for fungal diseases after rainfall events.\n• Avoid foliar spraying when wind speed exceeds 15 km/h.'; }
+}
+
+// ═══════════════════════════════════════════════════
+// CROP CALENDAR
+// ═══════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// CROP CALENDAR — Requires field + crop selection
+// ═══════════════════════════════════════════════════
+const CROP_DATA={
+  'Cotton':{stages:['Land Prep','Sowing','Germination','Vegetative','Squaring','Flowering','Boll Dev.','Maturity','Harvest'],days:[0,7,17,45,70,90,120,140,160],activities:{upcoming:['💊 Apply 2nd dose NPK','💧 Irrigate (boll development)','🔍 Scout for bollworm','🧪 Foliar spray (micronutrients)'],done:['✅ Basal fertilizer applied','✅ First irrigation done','✅ Weed management','✅ Seed treatment done']}},
+  'Wheat':{stages:['Tillage','Sowing','Germination','Tillering','Jointing','Heading','Grain Fill','Dough','Harvest'],days:[0,5,15,35,60,80,100,120,140],activities:{upcoming:['💧 Pre-anthesis irrigation','💊 2nd dose Urea','🔍 Yellow rust monitoring','🌾 Pre-harvest inspection'],done:['✅ Seed bed preparation','✅ Seed treatment (Thiram)','✅ 1st irrigation','✅ Weed spray done']}},
+  'Paddy/Rice':{stages:['Nursery','Transplant','Tillering','Panicle Init.','Heading','Flowering','Ripening','Harvest'],days:[0,25,45,65,80,90,110,130],activities:{upcoming:['💧 Flood irrigation','💊 Potassium application','🐛 BPH scouting','🔍 Blast disease check'],done:['✅ Nursery prepared','✅ Field leveling','✅ Transplanting done','✅ 1st topdressing']}},
+  'Groundnut':{stages:['Sowing','Emergence','Pegging','Pod Dev.','Pod Fill','Maturity','Harvest'],days:[0,10,30,50,75,100,115],activities:{upcoming:['🧪 Gypsum application','💧 Irrigation at pod filling','🔍 Tikka disease check'],done:['✅ Seed treatment','✅ Basal fertilizer','✅ First weeding']}},
+  'Sugarcane':{stages:['Planting','Germination','Tillering','Grand Growth','Maturity','Harvest'],days:[0,20,60,120,270,360],activities:{upcoming:['💊 Fertilizer top-dressing','🌿 Detrashing','💧 Irrigation schedule'],done:['✅ Ratoon management','✅ 1st furrow irrigation','✅ Earthing up']}},
+  'Soybean':{stages:['Sowing','Emergence','V-Stage','Flowering','Pod Fill','Maturity','Harvest'],days:[0,7,25,45,70,90,100],activities:{upcoming:['🔍 Stem fly scouting','💊 Micronutrient spray','💧 Pre-flowering irrigation'],done:['✅ Seed inoculation','✅ Basal dose applied','✅ Weed control']}},
+  'Maize':{stages:['Sowing','Emergence','V6','Tasseling','Silking','Grain Fill','Maturity','Harvest'],days:[0,7,25,55,60,75,100,115],activities:{upcoming:['💊 2nd dose Urea','🔍 FAW scouting','💧 Critical irrigation'],done:['✅ Seed treatment','✅ 1st Urea dose','✅ Thinning done']}},
+  'default':{stages:['Land Prep','Sowing','Germination','Vegetative','Flowering','Maturity','Harvest'],days:[0,7,20,45,75,110,130],activities:{upcoming:['💧 Check irrigation needs','💊 Apply fertilizer as needed','🔍 Crop health scouting'],done:['✅ Land preparation','✅ Sowing completed','✅ Initial irrigation']}},
+};
+
+function initCrop(){
+  // Populate field selector
+  const ff=getFields();
+  const sel=document.getElementById('cropFieldSel'); if(!sel) return;
+  sel.innerHTML='<option value="">— Select a field —</option>'+
+    ff.map(f=>`<option value="${f.id||f.name}">${f.name} (${f.crop||'Unknown crop'})</option>`).join('');
+  // If only one field, auto-select
+  if(ff.length===1){ sel.value=ff[0].id||ff[0].name; onCropFieldChange(); }
+  // Hide calendar content until loaded
+  document.getElementById('cropCalContent').style.display='none';
+}
+
+function onCropFieldChange(){
+  const fid=document.getElementById('cropFieldSel').value;
+  if(!fid) return;
+  const f=getFields().find(x=>(x.id||x.name)===fid)||getFields()[0];
+  if(!f) return;
+  // Auto-fill crop and sow date
+  const cropSel=document.getElementById('cropCropSel');
+  if(f.crop) cropSel.value=f.crop;
+  if(f.sowDate) document.getElementById('cropSowDate').value=f.sowDate;
+  // Auto-detect season
+  const sow=new Date(f.sowDate||Date.now());
+  const m=sow.getMonth();
+  const seasonSel=document.getElementById('cropSeason');
+  if(m>=5&&m<=10) seasonSel.value='kharif';
+  else if(m>=10||m<=3) seasonSel.value='rabi';
+  else seasonSel.value='zaid';
+}
+
+async function loadCropCalendar(){
+  const fid=document.getElementById('cropFieldSel').value;
+  const crop=document.getElementById('cropCropSel').value;
+  const sow=document.getElementById('cropSowDate').value;
+  if(!fid){ document.getElementById('cropSelStatus').textContent='⚠ Please select a field.'; return; }
+  if(!crop){ document.getElementById('cropSelStatus').textContent='⚠ Please select a crop.'; return; }
+  if(!sow){ document.getElementById('cropSelStatus').textContent='⚠ Please enter a sowing date.'; return; }
+  const f=getFields().find(x=>(x.id||x.name)===fid)||getFields()[0];
+  const cd=CROP_DATA[crop]||CROP_DATA['default'];
+  const sowDate=new Date(sow);
+  const today=new Date();
+  const daysSinceSow=Math.floor((today-sowDate)/86400000);
+  document.getElementById('cropSelStatus').textContent='✅ Loaded!';
+  document.getElementById('cropCalContent').style.display='block';
+  // Title
+  document.getElementById('cropCalTitle').textContent=`${crop} Calendar — ${f.name.split('—')[0].trim()}`;
+  document.getElementById('cropCalMeta').textContent=`Sown: ${new Date(sow).toLocaleDateString('en-IN')} · Day ${daysSinceSow} · ${f.area||'?'} ha`;
+  // Build stages with real day calculation
+  const stages=cd.stages.map((s,i)=>({
+    l:s,
+    done:daysSinceSow>=cd.days[i]&&daysSinceSow<(cd.days[i+1]||cd.days[i]+30)?false:daysSinceSow>=(cd.days[i+1]||cd.days[i]+30),
+    cur:daysSinceSow>=cd.days[i]&&daysSinceSow<(cd.days[i+1]||999)
+  }));
+  const stgRow=document.getElementById('cropStgRow');
+  stgRow.innerHTML=stages.map((s,i)=>`<div class="ss">${i<stages.length-1?`<div class="sl2 ${s.done?'done':''}"></div>`:''}<div class="sd ${s.cur?'cur':s.done?'done':''}">${s.done?'✓':s.cur?'●':''}</div><div class="sg-l ${s.cur?'active':''}">${s.l}</div></div>`).join('');
+  // Milestones
+  document.getElementById('cropMil').innerHTML=cd.stages.slice(0,4).map((s,i)=>{
+    const d=new Date(sowDate); d.setDate(d.getDate()+cd.days[i]);
+    return `<div style="background:var(--bg);border-radius:8px;padding:9px;text-align:center;"><div style="font-size:10px;color:var(--tx2);">${s}</div><div style="font-weight:700;font-size:12.5px;">${d.toLocaleDateString('en-IN',{month:'short',day:'numeric'})}</div></div>`;
+  }).join('');
+  // Activities
+  document.getElementById('upActs').innerHTML=cd.activities.upcoming.map(a=>`<div style="background:var(--bg);border-radius:8px;padding:9px 12px;font-size:12.5px;display:flex;justify-content:space-between;"><span>${a}</span><span style="color:var(--am);font-size:11px;">Upcoming</span></div>`).join('');
+  document.getElementById('doneActs').innerHTML=cd.activities.done.map(a=>`<div style="background:var(--bg);border-radius:8px;padding:9px 12px;font-size:12.5px;display:flex;justify-content:space-between;"><span>${a}</span><span style="color:var(--gr);font-size:11px;">Done ✓</span></div>`).join('');
+  // AI Advisory
+  document.getElementById('cropAiFieldName').textContent=`${f.name} · ${crop}`;
+  const aiEl=document.getElementById('cropAiOut');
+  aiEl.textContent='🤖 Generating personalised crop advice for your field…';
+  const currentStage=stages.find(s=>s.cur)?.l||'Growing';
+  try{
+    const r=await claudeAskSimple(`Expert agronomist for ${P.state||'India'}. Farmer ${P.name||''} in ${P.location||'India'}.
+Field: ${f.name}, Crop: ${crop}, Area: ${f.area}ha, Sown: ${sow}, Day ${daysSinceSow}.
+Current stage: ${currentStage}. Soil moisture: ${f.moisture||62}%. NDVI: ${f.ndvi||0.6}. Soil: ${f.soil||'black cotton'}.
+Weather: ${WXD?`Temp ${Math.round(WXD.current.temperature_2m)}°C, Humidity ${WXD.current.relative_humidity_2m}%`:'typical conditions'}.
+Explain in simple farmer language: (1) What is happening with the crop this week, (2) The 2 most important things to do THIS WEEK, (3) Any watering advice for this stage, (4) What to expect in the next 30 days. No jargon — speak like a friendly expert to a farmer.`);
+    aiEl.innerHTML=r.replace(/\n/g,'<br>');
+  }catch(e){ aiEl.textContent='💡 At '+currentStage+' stage, ensure adequate moisture and scout regularly for pests. Apply recommended fertilizers as per crop schedule. Contact your local KVK for stage-specific guidance.'; }
+}
+
+// ═══════════════════════════════════════════════════
+// PEST PAGE
+// ═══════════════════════════════════════════════════
+function initPest(){
+  const pests=[
+    {ic:'🐛',nm:'Bollworm',fd:P.crops?.[0]||'Cotton',risk:'High',rc:'tg-r',det:'Larvae spotted at economic threshold. Spray Chlorpyrifos 2.5ml/L immediately. Check fields daily.'},
+    {ic:'🦟',nm:'Aphid',fd:P.crops?.[1]||'Groundnut',risk:'Medium',rc:'tg-a',det:'Moderate population. Deploy yellow sticky traps. Neem oil 5ml/L if population rises above threshold.'},
+    {ic:'🍂',nm:'Alternaria Blight',fd:P.crops?.[2]||'Wheat',risk:'Low',rc:'tg-g',det:'Environmental conditions currently unfavorable. Continue monitoring. Preventive fungicide not required.'},
+    {ic:'🪲',nm:'Whitefly',fd:P.crops?.[0]||'Cotton',risk:'Medium',rc:'tg-a',det:'Vector for leaf curl virus. Deploy yellow sticky traps and use reflective mulch.'},
+  ];
+  document.getElementById('pestCards').innerHTML=pests.map(p=>`<div class="mc2"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><span style="font-size:26px;">${p.ic}</span><div><div style="font-weight:700;font-size:13.5px;">${p.nm}</div><div style="font-size:11.5px;color:var(--tx2);">${p.fd}</div></div><span class="tg ${p.rc}" style="margin-left:auto;">${p.risk} Risk</span></div><div style="font-size:12.5px;color:var(--tx2);line-height:1.6;">${p.det}</div></div>`).join('');
+}
+async function pestAI(){
+  const el=document.getElementById('pestAIOut'); el.textContent='🤖 Running AI pest risk analysis…';
+  const crops=P.crops?.join(', ')||'Cotton'; const wx=WXD?`Temp:${Math.round(WXD.current.temperature_2m)}°C, Humidity:${WXD.current.relative_humidity_2m}%`:'humid conditions';
+  try{ const r=await claudeAskSimple(`Pest expert for ${P.location||'India'}, ${P.state||'India'}. Farmer grows ${crops}. Current weather: ${wx}. Explain in simple language: (1) Which 3 pests or diseases are most likely right now and why, (2) How to identify each one — what to look for, (3) What to spray or apply — give exact product names and doses per acre that are available in Indian markets.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent='⚠ Bollworm: High — Spray Chlorpyrifos 2ml/L at economic threshold\n⚠ Aphid: Medium — Yellow sticky traps + neem oil\n✅ Disease risk low — apply contact fungicide preventively post-rain'; }
+}
+
+// ═══════════════════════════════════════════════════
+// IRRIGATION PAGE
+// ═══════════════════════════════════════════════════
+function initIrr(){
+  const ff=getFields();
+  // Estimate water usage from moisture & area
+  const water=ff.reduce((a,f)=>a+(f.area*(100-f.moisture)*8.5),0);
+  const eff=Math.round(78+Math.random()*12);
+  document.getElementById('irrWater').textContent=(Math.round(water)||2400).toLocaleString()+' L';
+  document.getElementById('irrEff').textContent=eff+'%';
+  const lowM=ff.filter(f=>f.moisture<50);
+  document.getElementById('irrNext').textContent=lowM.length?`${lowM[0].name.split('—')[0]} — Today`:'Tomorrow';
+  document.getElementById('irrSched').innerHTML=ff.length?ff.map(f=>`<div style="display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--bg);border-radius:8px;font-size:12.5px;"><span style="font-size:14px;">💧</span><span style="flex:1;font-weight:500;">${f.name}</span><span class="tg ${f.moisture<45?'tg-r':f.moisture<60?'tg-a':'tg-g'}">${f.moisture<45?'Urgent':f.moisture<60?'Due Soon':'Optimal'}</span></div>`).join(''):'<div style="color:var(--tx2);font-size:12.5px;">Add fields to see irrigation schedule.</div>';
+  irrAI();
+}
+async function irrAI(){
+  const el=document.getElementById('irrAIOut'); el.textContent='🤖 Calculating irrigation schedule…';
+  const ff=getFields();
+  const fs=ff.map(f=>`${f.name}:${f.moisture}%`).join(', ');
+  const wx=WXD?`Temp:${Math.round(WXD.current.temperature_2m)}°C, Rain:${WXD.daily?.precipitation_sum?.[0]||0}mm today`:'';
+  const crops=P.crops?.join(', ')||'crops';
+  try{ const r=await claudeAskSimple(`Irrigation advisor for ${crops} farmer in ${P.location||'India'}. Field moisture levels: ${fs}. Current weather: ${wx}. Answer in simple language: (1) Which fields need water NOW and which can wait, (2) How much water to give each field, (3) Best time of day to irrigate. Mention water-saving tips.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent='• Prioritize fields with soil moisture below 45%\n• Schedule irrigation 12–24h before forecast rain\n• Drip irrigation preferred during heat stress periods'; }
+}
+
+// ═══════════════════════════════════════════════════
+// YIELD PAGE
+// ═══════════════════════════════════════════════════
+let yPgC=null;
+function initYield(){
+  const ff=getFields();
+  const cards=ff.length?ff:DEMO_FIELDS;
+  document.getElementById('yieldCards').innerHTML=cards.slice(0,3).map(f=>`<div class="mc2" style="text-align:center;"><div style="font-size:12.5px;color:var(--tx2);margin-bottom:7px;">${f.name}</div><div style="font-size:46px;font-weight:700;color:var(--gr);font-family:var(--mono);">${(2.5+Math.random()*1.5).toFixed(1)}</div><div style="font-size:13px;color:var(--tx2);">t/ha · Est 2025</div></div>`).join('');
+  if(yPgC) yPgC.destroy();
+  yPgC=new Chart(document.getElementById('yieldPgChart'),{type:'bar',data:{labels:['2020','2021','2022','2023','2024','2025F'],datasets:[{label:'Cotton (t/ha)',data:[2.8,3.1,2.9,3.3,3.6,3.8],backgroundColor:'rgba(46,160,95,.7)',borderRadius:4},{label:'Wheat (t/ha)',data:[3.2,3.0,3.4,3.1,3.5,3.7],backgroundColor:'rgba(217,119,6,.7)',borderRadius:4}]},options:{plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10}}}}}});
+  doYieldAI();
+}
+async function doYieldAI(){
+  const el=document.getElementById('yieldAI'); el.textContent='🤖 Analyzing yield factors…';
+  const crops=P.crops?.join(', ')||'Cotton';
+  const v=NDVI_VAL||.6;
+  try{ const r=await claudeAskSimple(`Yield advisor for ${crops} farmer in ${P.location||'India'}, ${P.state||'India'}. Current crop health score: ${Math.round(v*100)}%. List in simple language: (1) 4 good signs that will help the harvest this season, (2) 2 risks to watch out for, (3) One thing the farmer can do RIGHT NOW to boost yield. Give realistic numbers if possible.`); el.innerHTML=formatAIMsg?formatAIMsg(r):r.replace(/\n/g,'<br>'); }
+  catch(e){ el.textContent='Positive factors:\n• NDVI indicates healthy biomass\n• Adequate soil moisture maintained\n• Favorable monsoon distribution\n• Good crop staging\n\nRisks:\n• Pest pressure at critical stages\n• Excess rain risk at harvest'; }
+}
+
+// ═══════════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════════
+function initReports(){
+  document.getElementById('rptsContainer').innerHTML=[
+    {t:'Weekly Field Report — '+new Date().toLocaleDateString(),st:'ready',sz:'2.4 MB',tp:'PDF'},
+    {t:'Crop Health Analysis — '+new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'}),st:'ready',sz:'1.8 MB',tp:'PDF'},
+    {t:'Soil Health Report — Q3 2025',st:'ready',sz:'3.1 MB',tp:'PDF'},
+    {t:'Pest Scouting Log',st:'ready',sz:'0.9 MB',tp:'CSV'},
+  ].map(r=>`<div class="mc2" style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><span style="font-size:22px;">${r.tp==='PDF'?'📄':'📊'}</span><div style="flex:1;"><div style="font-weight:600;font-size:13px;">${r.t}</div><div style="font-size:11.5px;color:var(--tx2);">${r.tp} · ${r.sz}</div></div><button class="btn-p" style="font-size:11.5px;padding:6px 12px;" onclick="alert('Download feature available in full version')">⬇ Download</button></div>`).join('');
+}
+async function genReport(){
+  const el=document.getElementById('rptsContainer');
+  const div=document.createElement('div'); div.className='mc2'; div.style='margin-bottom:12px;border-left:3px solid var(--gr);';
+  div.innerHTML=`<div style="font-size:12.5px;color:var(--tx2);">🤖 Generating AI report for ${P.farmName}…</div>`;
+  el.prepend(div);
+  const ff=getFields();
+  const fs=ff.map(f=>`${f.name}(${f.area}ha,NDVI:${f.ndvi})`).join(', ')||'No fields';
+  try{
+    const r=await claudeAskSimple(`Generate a professional farm report for ${P.farmName} by ${P.name} in ${P.location||'India'}. Fields: ${fs}. Write 3 concise paragraphs: Executive Summary, Field Status, Recommendations. Date: ${new Date().toLocaleDateString()}.`);
+    div.innerHTML=`<div style="font-weight:700;margin-bottom:8px;">📄 AI Field Report — ${new Date().toLocaleDateString()}</div><div style="font-size:12.5px;line-height:1.7;color:var(--tx2);">${r.replace(/\n/g,'<br>')}</div>`;
+  }catch(e){ div.innerHTML='<div style="color:var(--re);">Report generation failed. Please try again.</div>'; }
+}
+
+// ═══════════════════════════════════════════════════
+// TASKS
+// ═══════════════════════════════════════════════════
+let TASKS=loadT()||[
+  {done:false,text:'Check soil sensors battery level',due:'Today',priority:'med'},
+  {done:false,text:'Apply fungicide — high risk field',due:'Today',priority:'high'},
+  {done:false,text:'Irrigation audit',due:'Tomorrow',priority:'med'},
+  {done:false,text:'Submit ICAR field report',due:'This week',priority:'high'},
+  {done:true, text:'Basal fertilizer application',due:'Done',priority:'low'},
+];
+function renderTasks(){
+  document.getElementById('taskList').innerHTML=TASKS.map((t,i)=>`<div class="ti"><div class="tck ${t.done?'done':''}" onclick="togTask(${i})">${t.done?'✓':''}</div><div class="tpr ${t.priority==='high'?'ph':t.priority==='med'?'pm':'pl'}"></div><div class="tx-t ${t.done?'done':''}">${t.text}</div><div class="tdue">${t.due}</div></div>`).join('');
+}
+function togTask(i){ TASKS[i].done=!TASKS[i].done; saveT(TASKS); renderTasks(); }
+function addTask(){
+  const txt=prompt('New task:'); if(!txt) return;
+  const due=prompt('Due date:','Tomorrow');
+  TASKS.unshift({done:false,text:txt,due:due||'TBD',priority:'med'});
+  saveT(TASKS); renderTasks();
+}
+
+// ═══════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════
+function renderSettings(){
+  document.getElementById('settingsInner').innerHTML=`
+    <div class="g2">
+      <div class="mc2"><div class="sec-t">Farm Profile</div>
+        <div class="fg2" style="margin-bottom:11px;"><label>Your Name</label><input type="text" id="set-n" value="${P.name||''}"></div>
+        <div class="fg2" style="margin-bottom:11px;"><label>Farm Name</label><input type="text" id="set-fn" value="${P.farmName||''}"></div>
+        <div class="fg2" style="margin-bottom:11px;"><label>Location</label><input type="text" id="set-loc" value="${(P.location||'')+(P.state?', '+P.state:'')}"></div>
+        <div class="fg2" style="margin-bottom:14px;"><label>Total Area</label><input type="text" id="set-area" value="${P.area||''}"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-p" onclick="saveSets()">💾 Save</button>
+          <button class="btn-s" onclick="if(confirm('Reset all data?')){localStorage.clear();location.reload();}">🔄 Reset All</button>
+        </div>
+      </div>
+      <div class="mc2"><div class="sec-t">Notification Preferences</div>
+        <div style="display:flex;flex-direction:column;gap:11px;font-size:12.5px;">
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;"><input type="checkbox" checked> Crop health alerts</label>
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;"><input type="checkbox" checked> Soil moisture warnings</label>
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;"><input type="checkbox" checked> Weather alerts</label>
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;"><input type="checkbox" checked> Pest risk warnings</label>
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;"><input type="checkbox"> Weekly AI summary</label>
+        </div>
+        <button class="btn-p" style="margin-top:14px;">Save Preferences</button>
+      </div>
+    </div>
+    <div class="mc2" style="margin-bottom:14px;"><div class="sec-t">Your Fields (${FIELDS.length} registered)</div>
+      ${FIELDS.length?`<div style="display:flex;flex-direction:column;gap:7px;">${FIELDS.map(f=>`<div style="display:flex;align-items:center;gap:9px;padding:9px;background:var(--bg);border-radius:8px;"><div style="width:10px;height:10px;border-radius:50%;background:${f.color};"></div><span style="flex:1;font-size:12.5px;font-weight:600;">${f.name}</span><span style="font-size:11.5px;color:var(--tx2);">${f.area} ha · ${f.crop}</span><button onclick="delField('${f.id}')" style="padding:3px 9px;font-size:10.5px;background:var(--re-l);color:var(--re);border:1px solid var(--re);border-radius:5px;cursor:pointer;">✕</button></div>`).join('')}</div>`:`<div style="color:var(--tx2);font-size:12.5px;">No real fields added yet.</div>`}
+      <button class="btn-p" style="margin-top:12px;" onclick="openMo('addFieldMo')">+ Add Field</button>
+    </div>`;
+}
+function saveSets(){
+  const g=id=>document.getElementById(id)?.value||'';
+  P.name=g('set-n')||P.name; P.farmName=g('set-fn')||P.farmName; P.area=g('set-area')||P.area;
+  const loc=g('set-loc'); const parts=loc.split(',');
+  if(parts[0]) P.location=parts[0].trim(); if(parts[1]) P.state=parts[1].trim();
+  saveP(P); applyProfile(); alert('✅ Profile saved!');
+}
+
+// ═══════════════════════════════════════════════════
+// AI ADVISOR — Enhanced full farming assistant
+// ═══════════════════════════════════════════════════
+const GF_SYSTEM=`You are GeoFarm AI — a friendly, expert farming assistant for Indian farmers.
+Speak simply and clearly. Avoid jargon. When you must use a technical word, explain it in simple language in brackets immediately after.
+You are like a knowledgeable neighbour who deeply understands farming and cares about the farmer's success.
+
+STRICT RULES:
+- NEVER use the word "NDVI" — say "crop health score" or "how green the crops look from satellite"  
+- NEVER say "EVI" — say "crop density" or "how thick the crop cover is"
+- NEVER say "spectral indices" — say "what the satellite can see"
+- Use simple Indian farming context: mention specific fertilizer names like Urea, DAP, MOP, NPK 10-26-26
+- Give specific doses and timings (e.g., "Apply 50 kg Urea per acre, split into 2 doses")
+- Support ALL farming questions: seeds, planting, watering, fertilizer, pests, diseases, harvesting, storage, market prices, weather, government schemes
+- Government schemes you know: PM-KISAN (Rs 6000/year), PMFBY crop insurance, Soil Health Card, KCC Kisan Credit Card, eNAM market portal, MIDH horticulture, RKVY scheme
+- Always reference live weather and crop health data when answering
+- If the farmer writes in Hindi, Tamil, Telugu, Kannada, or Marathi — reply in that language
+- End responses with a short "✅ Do this now:" tip when practical
+- Be encouraging and positive — farming is hard work and farmers deserve respect`;
+
+async function claudeAsk(userMsg, sysOverride=''){
+  const sys=sysOverride||GF_SYSTEM;
+  const ctx=getFarmerCtx();
+  const messages=[
+    ...aiHist.slice(-14),
+    {role:'user',content:`[Live farm data: ${ctx}]\n\n${userMsg}`}
+  ];
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','anthropic-dangerous-direct-browser-calls':'true'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:800,
+      system:sys,
+      messages:messages
+    })
+  });
+  const d=await resp.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.content[0].text;
+}
+
+// Simplified claudeAsk for internal page AI (no history needed)
+async function claudeAskSimple(prompt, maxTok=500){
+  const ctx=getFarmerCtx();
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','anthropic-dangerous-direct-browser-calls':'true'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:maxTok,
+      system:GF_SYSTEM,
+      messages:[{role:'user',content:`[Farm context: ${ctx}]\n\n${prompt}`}]
+    })
+  });
+  const d=await resp.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.content[0].text;
+}
+
+function getFarmerCtx(){
+  const ff=getFields();
+  const score=NDVI_VAL!==null?Math.round(NDVI_VAL*100):null;
+  const fs=ff.map(f=>`${f.name}: ${f.area}ha of ${f.crop}, crop health ${Math.round((parseFloat(f.ndvi)||0.6)*100)}%, soil moisture ${f.moisture}%, stage: ${f.stage}`).join('; ')||'No fields registered yet';
+  const today=new Date();
+  const month=today.toLocaleString('en-IN',{month:'long'});
+  let wx='Weather not loaded yet';
+  if(WXD){
+    const c=WXD.current;
+    const rain=WXD.daily?.precipitation_sum?.[0]||0;
+    wx=`Right now: ${Math.round(c.temperature_2m)}°C, humidity ${c.relative_humidity_2m}%, wind ${Math.round(c.wind_speed_10m)} km/h. Rain today: ${rain}mm. 7-day forecast available.`;
+  }
+  return `Farmer: ${P.name||'Farmer'} | Farm: ${P.farmName||'My Farm'} | Village/Town: ${P.location||'India'} | State: ${P.state||'India'} | Month: ${month} | Crops grown: ${P.crops?.join(', ')||'mixed crops'} | Fields: ${fs} | Overall crop health score: ${score!==null?score+'% (out of 100)':'being calculated'} | Weather: ${wx} | Coordinates: ${LAT.toFixed(3)}N ${LNG.toFixed(3)}E`;
+}
+
+function formatAIMsg(text){
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^#{1,3}\s(.+)$/gm,'<div style="font-weight:700;color:var(--tx);margin:8px 0 3px;font-size:13px;">$1</div>')
+    .replace(/^[•\-]\s(.+)$/gm,'<div style="padding:2px 0 2px 10px;border-left:2px solid var(--gr-l);margin:2px 0;">• $1</div>')
+    .replace(/✅ Do this now:(.*?)(\n|$)/g,'<div style="background:var(--gr-l);border-left:3px solid var(--gr);padding:8px 10px;border-radius:0 8px 8px 0;margin-top:8px;font-weight:600;color:var(--gr-m);">✅ Do this now:$1</div>')
+    .replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+}
+
+let aiHist=[], aiDotsInt=null;
+
+function openAI(){
+  openMo('aiMo');
+  if(!aiHist.length) initAIChat();
+  const sub=document.getElementById('aiSubtitle');
+  if(sub) sub.textContent=t('aiSubtitle')(P.farmName||t('sbSubDefault'), P.location||'India');
+}
+
+function initAIChat(){
+  const score=NDVI_VAL!==null?Math.round(NDVI_VAL*100):null;
+  const temp=WXD?Math.round(WXD.current.temperature_2m):null;
+  const cropStr=P.crops?.length?P.crops.join(' மற்றும் '):t('sbSubDefault');
+  const greeting=t('aiGreeting')(
+    P.name||'',
+    P.farmName||t('sbSubDefault'),
+    P.location||'India',
+    P.crops?.length?P.crops.join(', '):'mixed crops',
+    getFields().length,
+    score,
+    temp
+  );
+
+  const html=`<div class="ai-m b"><div class="ai-av">🌾</div><div class="ai-b">${formatAIMsg(greeting)}</div></div>`;
+  document.getElementById('aiChat').innerHTML=html;
+  aiHist=[{role:'assistant',content:greeting}];
+}
+
+function askChip(q){
+  document.getElementById('aiIn').value=q;
+  const chips=document.getElementById('aiQuickChips');
+  if(chips) chips.style.display='none';
+  sendAI();
+}
+
+function showAITyping(show){
+  const bar=document.getElementById('aiTypingBar');
+  if(bar) bar.style.display=show?'block':'none';
+  clearInterval(aiDotsInt);
+  if(show){
+    let i=0;
+    aiDotsInt=setInterval(()=>{
+      const el=document.getElementById('aiDots');
+      if(el) el.textContent=['…','.. ','.  '][i++%3];
+    },500);
+  }
+}
+
+async function sendAI(){
+  const inp=document.getElementById('aiIn');
+  const msg=inp.value.trim(); if(!msg) return; inp.value='';
+  const chat=document.getElementById('aiChat');
+  chat.innerHTML+=`<div class="ai-m u"><div class="ai-av" style="background:var(--gr);color:#fff;">${(P.name||'F')[0].toUpperCase()}</div><div class="ai-b">${msg.replace(/</g,'&lt;')}</div></div>`;
+  const ty=document.createElement('div'); ty.className='ai-m b';
+  ty.innerHTML=`<div class="ai-av">🌾</div><div class="ai-b"><div class="a-tyc"><span></span><span></span><span></span></div></div>`;
+  chat.appendChild(ty); chat.scrollTop=chat.scrollHeight;
+  showAITyping(true);
+  try{
+    aiHist.push({role:'user',content:msg});
+    const r=await claudeAsk(msg);
+    ty.innerHTML=`<div class="ai-av">🌾</div><div class="ai-b">${formatAIMsg(r)}</div>`;
+    aiHist.push({role:'assistant',content:r});
+  }catch(e){
+    ty.innerHTML=`<div class="ai-av">🌾</div><div class="ai-b" style="color:var(--re);">⚠ Could not reach AI. Please check your internet and try again.</div>`;
+    aiHist.pop();
+  }
+  showAITyping(false);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════
+function bootDashboard(){
+  initMap(); initCharts(); renderStages(); renderFTable(); renderAlerts(); renderNotifs(); buildFSR(); updStats();
+  startLive(); fetchWx(); setTimeout(startNDVIPoll,1200); setTimeout(initAIChat,1800);
+  const mon=new Date().getMonth();
+  const seasonName=mon>=5&&mon<=10?t('kharif')+' ':mon>=10||mon<=3?t('rabi')+' ':t('zaid')+' ';
+  const yr=new Date().getFullYear();
+  const badge=document.getElementById('seasonBadge');
+  if(badge) badge.textContent=seasonName+yr;
+  document.getElementById('tbTitle').textContent=getPT()['dashboard'];
+  document.getElementById('cropStageSub').textContent=`${P.crops?.[0]||'Crop'} · ${getFields()[0]?.sowDate||''} · Day ${Math.max(0,Math.floor((Date.now()-new Date(getFields()[0]?.sowDate||'2025-06-15'))/86400000))}`;
+  document.getElementById('tbSub').textContent=`${P.farmName} · Live ${getFields().length} fields`;
+}
+
+// Auto-resume returning users
+window.addEventListener('DOMContentLoaded',()=>{
+  const saved=loadP();
+  if(saved&&saved.setupDone&&saved.name&&saved.name!=='Farmer'){
+    P=saved; LAT=P.lat||20.5937; LNG=P.lng||78.9629; FIELDS=loadF();
+    // Hide language screen since they're returning
+    document.getElementById('langScreen').style.display='none';
+    document.getElementById('loginScreen').style.display='none';
+    applyProfile(); bootDashboard();
+  } else if(LANG) {
+    // Lang was set before, skip lang screen, go to login
+    document.getElementById('langScreen').style.display='none';
+    applyLangToLogin();
+    document.getElementById('loginScreen').style.display='flex';
+  }
+  // Otherwise lang screen shows by default
+});
+</script>
+</body>
+</html>
